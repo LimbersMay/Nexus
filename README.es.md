@@ -426,7 +426,7 @@ Patrones comunes:
 
 ### Por Glob
 
-Usa comodines estilo shell con `fnmatch`.
+Compara el nombre del ítem, o su ruta dentro de `sourcePath`, con comodines estilo shell (`fnmatch`). Los patrones con ruta son para reglas con `searchScope: "recursive"`.
 
 ```json
 {
@@ -441,6 +441,7 @@ Usa comodines estilo shell con `fnmatch`.
 | `"Project_*"` | Nombres que empiezan con `Project_` |
 | `"*.log"` | Terminan en `.log` |
 | `"backup_????-??-??"` | Ej. `backup_2026-02-07` |
+| `"**/temp/*.pdf"` | PDF dentro de una carpeta `temp` que está en otra carpeta |
 
 ---
 
@@ -665,7 +666,7 @@ Escribe en `data/nexus.log` qué movería o eliminaría, **sin cambiar nada**: l
 2. **Construye el ejecutable:**
 
     ```sh
-    pyinstaller --noconfirm --onefile --windowed --icon "./assets/work.ico" --hidden-import "plyer.platforms.win.notification" "./main.py"
+    pyinstaller --noconfirm main.spec
     ```
 
 3. **Mueve** `dist/main.exe` a la raíz del proyecto.

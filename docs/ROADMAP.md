@@ -15,7 +15,7 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 ### Riesgos al mover o borrar
 
 1. **Hecho (2026-12-30).** `deleteEmptyAfterProcessing` solo manda la carpeta a la papelera si no queda ningún archivo dentro.
-   - Sigue pendiente: a cada archivo se le aplica *su propia* regla, y el `destinationFolder` de la regla de la carpeta no se usa. Decidir si los archivos sin regla usan ese destino.
+   - Decidido: a cada archivo se le aplica *su propia* regla. El `destinationFolder` de la regla de la carpeta no se usa para los archivos, y se queda así.
 
 2. **Hecho (2026-12-30).** Un nombre repetido en el destino recibe un sufijo (`archivo (1).pdf`).
    - Antes el archivo nuevo **sobrescribía** al existente sin avisar: `shutil.move` copia encima cuando el renombrado falla.
@@ -37,23 +37,20 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 5. **Hecho (2026-12-30).** `searchScope` es opcional (`surface` por defecto) y solo acepta `surface` o `recursive`.
 
-6. **El comentario de `__is_protected_path` dice lo contrario de lo que hace.**
-   - Protege las carpetas que *contienen* al destino, no las que están *dentro*. Funciona, pero el docstring confunde.
+6. **Hecho (2026-12-30).** El comentario de `__is_protected_path` ya describe lo que hace: protege las carpetas que *contienen* al destino.
 
 ### Rendimiento
 
-7. **Una zona con reglas superficiales recorre igualmente todo el árbol** con `os.walk`.
-   - Propuesta: no descender a las subcarpetas cuando ninguna regla activa en esa zona es recursiva.
+7. **Hecho (2026-12-30).** Una zona sin reglas recursivas ya no recorre las subcarpetas.
 
 ### Lo que falta
 
-- **Más pruebas.** Ya hay de mover archivos, nombres repetidos, `process_contents` y el `Auditor` (`python -m pytest`, con `requirements-dev.txt`). Faltan:
-  - El emparejamiento de reglas (extensión, regex, glob).
+- **Hecho (2026-12-30).** Pruebas con `pytest` (`python -m pytest`, con `requirements-dev.txt`), incluida la coincidencia por extensión, regex y glob.
 - **Hecho (2026-12-30).** Modo `--dry-run`: escribe en el log qué movería o borraría sin tocar nada. Todo lo que mueve o borra pasa por `services/file_operations.py`.
 - **Hecho (2026-12-30).** Registro en `data/nexus.log` en lugar de `print`, con una notificación si hubo errores.
 - **Hecho (2026-12-30).** `schedule` está documentado y validado: un día desconocido, o una hora de inicio sin la de fin, da error al arrancar.
-- **`requirements.txt` está en UTF-16** (probablemente por generarlo desde PowerShell). Pasarlo a UTF-8.
-- **`.gitignore`**: añadir `build/` y `dist/`. Decidir si `main.spec` se versiona.
+- **Hecho (2026-12-30).** `requirements.txt` en UTF-8.
+- **Hecho (2026-12-30).** `build/` y `dist/` en `.gitignore`. `main.spec` se versiona: es la receta con la que se compila el `.exe`.
 
 ---
 

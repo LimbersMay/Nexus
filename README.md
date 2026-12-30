@@ -426,7 +426,7 @@ Common regex patterns:
 
 ### By Glob
 
-Matches the item name using shell-style wildcards via Python's `fnmatch`.
+Matches the item name, or its path inside `sourcePath`, using shell-style wildcards via Python's `fnmatch`. Path patterns are meant for rules with `searchScope: "recursive"`.
 
 ```json
 {
@@ -441,6 +441,7 @@ Matches the item name using shell-style wildcards via Python's `fnmatch`.
 | `"Project_*"` | Any name starting with `Project_` |
 | `"*.log"` | Any name ending with `.log` |
 | `"backup_????-??-??"` | Names like `backup_2026-02-07` |
+| `"**/temp/*.pdf"` | PDFs inside a `temp` folder that is within another folder |
 
 ---
 
@@ -710,7 +711,7 @@ Writes to `data/nexus.log` what would be moved or removed, **without changing an
 2. **Build the executable:**
 
     ```sh
-    pyinstaller --noconfirm --onefile --windowed --icon "./assets/work.ico" --hidden-import "plyer.platforms.win.notification" "./main.py"
+    pyinstaller --noconfirm main.spec
     ```
 
 3. **Move** the generated `dist/main.exe` to the project root folder.
