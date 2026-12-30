@@ -2,9 +2,11 @@ import datetime
 from pathlib import Path
 from typing import Literal, Optional, List
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 
 from models.base import CamelCaseModel
+
+WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 class GlobalSettings(CamelCaseModel):
@@ -49,6 +51,21 @@ class ScheduleConfig(CamelCaseModel):
     allowed_days: Optional[List[str]] = None
     start_time: Optional[datetime.time] = None
     end_time: Optional[datetime.time] = None
+
+    @field_validator('allowed_days')
+    def validate_allowed_days(cls, v):
+        # A misspelled day would never match, and the zone would silently stop running
+        days = [day.capitalize() for day in v or []]
+        unknown_days = [day for day in days if day not in WEEKDAYS]
+        if unknown_days:
+            raise ValueError(f"Unknown days: {unknown_days}. Use: {', '.join(WEEKDAYS)}")
+        return days or None
+
+    @model_validator(mode='after')
+    def validate_time_window(self):
+        if (self.start_time is None) != (self.end_time is None):
+            raise ValueError('startTime and endTime must be set together')
+        return self
 
 
 class SortingRule(CamelCaseModel):

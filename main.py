@@ -8,7 +8,7 @@ from file_sorter import FileSorter
 from helpers.config_loader import load_config
 from helpers.directory_creator import DirectoryCreator
 from helpers.logging_setup import setup_logging
-from models.models import ScheduleConfig
+from models.models import ScheduleConfig, WEEKDAYS
 from registry_checker import Auditor
 from services.file_operations import DryRunFileOperations, FileOperations, RealFileOperations
 from services.json_config_persister import DryRunConfigPersister, JsonConfigPersister
@@ -22,7 +22,7 @@ LOG_PATH = "data/nexus.log"
 logger = logging.getLogger("nexus.main")
 
 
-def is_zone_allowed_to_run(schedule: ScheduleConfig) -> bool:
+def is_zone_allowed_to_run(schedule: Optional[ScheduleConfig], now: Optional[datetime.datetime] = None) -> bool:
     """"
     Evaluate if the current rule can be applied according to its schedule configuration.
      - If the rule has no schedule, it's always allowed.
@@ -32,9 +32,9 @@ def is_zone_allowed_to_run(schedule: ScheduleConfig) -> bool:
     if not schedule or not schedule.enabled:
         return True
 
-    now_dt = datetime.datetime.now()
+    now_dt = now or datetime.datetime.now()
     current_time = now_dt.time()
-    current_day_name = now_dt.strftime("%A")
+    current_day_name = WEEKDAYS[now_dt.weekday()]
 
     allowed_days = schedule.allowed_days
     start_time = schedule.start_time
