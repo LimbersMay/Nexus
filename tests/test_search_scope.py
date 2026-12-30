@@ -1,3 +1,7 @@
+import os
+
+import pytest
+
 from tests.conftest import make_rule
 
 SURFACE_PDF = make_rule("PDF", [".pdf"], "extension", folder="PDF")
@@ -53,3 +57,25 @@ def test_contents_of_a_processed_folder_follow_the_surface_rules(make_zone):
     zone.sort()
 
     assert set(zone.organized()) == {"PDF/a.pdf", "Other/b.txt"}
+
+
+@pytest.mark.parametrize("rules, expected", [
+    ([SURFACE_PDF], {"."}),
+    ([SURFACE_PDF, make_rule("Ignore", ["x"], "regex", "ignore", searchScope="recursive")], {"."}),
+    ([SURFACE_PDF, RECURSIVE_TEMP], {".", "work", "work/deep"}),
+])
+def test_subfolders_are_only_searched_when_a_rule_needs_it(make_zone, monkeypatch, rules, expected):
+    zone = make_zone(rules)
+    zone.add("work/deep/a.txt")
+    walk = os.walk
+    visited = set()
+
+    def recording_walk(*args, **kwargs):
+        for step in walk(*args, **kwargs):
+            visited.add(os.path.relpath(step[0], zone.source).replace(os.sep, "/"))
+            yield step
+
+    monkeypatch.setattr(os, "walk", recording_walk)
+    zone.sort()
+
+    assert visited == expected

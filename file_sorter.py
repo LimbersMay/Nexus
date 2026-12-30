@@ -59,6 +59,10 @@ class FileSorter:
         destination_path = self.__path_repository.get_destination_path()
         abs_destination_path = destination_path.resolve()
 
+        # Only recursive rules act inside subfolders. Without them there is no need to walk the whole tree
+        search_subfolders = any(rule.search_scope == 'recursive' and rule.handling_strategy != 'ignore'
+                                for rule in self.__sorting_rules)
+
         for root, directories, files in os.walk(source_path):
             root_path = pathlib.Path(root)
 
@@ -89,7 +93,7 @@ class FileSorter:
                 # 1.4 If the folder is clean we keep it
                 dirs_to_keep.append(directory)
 
-            directories[:] = dirs_to_keep
+            directories[:] = dirs_to_keep if search_subfolders else []
 
             for file in files:
                 file_path = root_path / file
@@ -115,11 +119,12 @@ class FileSorter:
 
     def __is_protected_path(self, item_path: pathlib.Path, protected_path: pathlib.Path) -> bool:
         """
-        Check if the given item path is the same as or a subpath of the protected path.
+        Check if the given item is the protected path or a folder that contains it.
+        Moving or walking such a folder would affect the items that are already organized.
 
         :param item_path: The path of the item to check.
         :param protected_path: The path that should be protected (e.g., destination folder).
-        :return: True if the item path is the same as or a subpath of the protected path, False otherwise.
+        :return: True if the item is the protected path or contains it, False otherwise.
         """
         try:
             # Resolve both paths to their absolute forms
@@ -130,7 +135,7 @@ class FileSorter:
             if abs_item_path == abs_protected_path:
                 return True
 
-            # Check if the item path is a subpath of the protected path
+            # Check if the item path contains the protected path
             if abs_protected_path.is_relative_to(abs_item_path):
                 return True
 

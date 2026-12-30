@@ -1,4 +1,6 @@
 venv
+build/
+dist/
 *.pyc
 .idea
 data/settings_backup.json
