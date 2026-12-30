@@ -78,7 +78,7 @@ class FileSorter:
                 if rule and rule.handling_strategy == 'ignore':
                     continue
 
-                is_recursive = rule and getattr(rule, 'search_scope', 'surface') == 'recursive'
+                is_recursive = rule and rule.search_scope == 'recursive'
 
                 # 1.3 If is a folder we must process
                 if rule and (is_surface or is_recursive):
@@ -103,7 +103,7 @@ class FileSorter:
                 if not rule or rule.handling_strategy == 'ignore':
                     continue
 
-                is_recursive = rule and getattr(rule, 'search_scope', 'surface') == 'recursive'
+                is_recursive = rule and rule.search_scope == 'recursive'
 
                 if is_surface or is_recursive:
                     self.__process_file(file_path, rule)

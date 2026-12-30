@@ -268,6 +268,7 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | `patterns` | `string[]` | Yes | — | A list of patterns to try. Behavior depends on the `matchBy` strategy (see [Pattern Matching](#pattern-matching)). |
 | `matchBy` | `string` | Yes | — | Pattern matching strategy: `"extension"`, `"regex"`, or `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | What to do with matched items: `"move"`, `"process_contents"`, or `"ignore"` (see [Handling Strategies](#handling-strategies)). |
+| `searchScope` | `string` | No | `"surface"` | Where to look for matches: `"surface"` (only the top level of `sourcePath`) or `"recursive"` (also inside its subfolders). Place recursive rules **before** surface rules that match the same items. |
 | `destinationFolder` | `string\|null` | No | `null` | Subfolder within `destinationPath` to place matched items. Supports nested paths (e.g., `"TV\\Series"`). Required for `move` and `process_contents` strategies. Use `"."` to place items directly in the destination root. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Retention policy for matched items. If `null` or omitted, no lifecycle tracking is applied — items are moved but never automatically cleaned up. |
 | `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted, only if no files are left in it (ignored, over the size limit, in use…). |

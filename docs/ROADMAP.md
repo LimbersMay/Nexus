@@ -35,10 +35,7 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 ### Modelo y validación
 
-5. **`searchScope` es obligatorio y es un `str` libre.**
-   - Dónde: `SortingRule` en `models/models.py`.
-   - Problema: cualquier `settings.json` anterior al commit `b399fd7` deja de cargar (también `settings.example.json` y los ejemplos del README), y un error de tipeo (`"recursve"`) se trata en silencio como superficial.
-   - Propuesta: `Literal['surface', 'recursive'] = 'surface'`. Con eso sobra el `getattr(rule, 'search_scope', 'surface')` de `FileSorter.sort`.
+5. **Hecho (2026-12-30).** `searchScope` es opcional (`surface` por defecto) y solo acepta `surface` o `recursive`.
 
 6. **El comentario de `__is_protected_path` dice lo contrario de lo que hace.**
    - Protege las carpetas que *contienen* al destino, no las que están *dentro*. Funciona, pero el docstring confunde.
@@ -129,7 +126,7 @@ Para que "vuelve a entrar" sea posible, el motor trabaja con una **cola de eleme
 
 ### Orden de implementación sugerido
 
-1. Lo que queda de la Parte 1, o al menos el punto 5.
+1. Lo que queda de la Parte 1.
 2. Que el emparejamiento devuelva regla y capturas, y pasar a cola de elementos, **sin cambiar el comportamiento**.
 3. Introducir `actions` con `move` e `ignore`, manteniendo la compatibilidad con `handlingStrategy`.
 4. Añadir `rename`.

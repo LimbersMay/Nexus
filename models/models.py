@@ -58,7 +58,7 @@ class SortingRule(CamelCaseModel):
     destination_folder: Optional[str] = None
     match_by: Literal['extension', 'regex', 'glob']
     handling_strategy: Literal['process_contents', 'move', 'ignore'] = 'move'
-    search_scope: str
+    search_scope: Literal['surface', 'recursive'] = 'surface'
 
     """Defines """
     delete_empty_after_processing: bool = False

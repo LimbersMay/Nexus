@@ -268,6 +268,7 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | `patterns` | `string[]` | Sí | — | Lista de patrones. El comportamiento depende de `matchBy` (ver [Coincidencia de Patrones](#coincidencia-de-patrones)). |
 | `matchBy` | `string` | Sí | — | Estrategia: `"extension"`, `"regex"` o `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | Acción: `"move"`, `"process_contents"` o `"ignore"` (ver [Estrategias de Manejo](#estrategias-de-manejo)). |
+| `searchScope` | `string` | No | `"surface"` | Dónde buscar coincidencias: `"surface"` (solo el primer nivel de `sourcePath`) o `"recursive"` (también en sus subcarpetas). Coloca las reglas recursivas **antes** de las superficiales que coincidan con los mismos ítems. |
 | `destinationFolder` | `string\|null` | No | `null` | Subcarpeta dentro de `destinationPath`. Requerida para `move` y `process_contents`. Usa `"."` para dejar en la raíz de destino. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Política de retención. Si es `null` o se omite, no se rastrea el ítem ni se limpia automáticamente. |
 | `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos, solo si no queda ningún archivo dentro (ignorado, demasiado grande, en uso…). |
