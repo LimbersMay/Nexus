@@ -67,3 +67,16 @@ def test_the_first_matching_rule_wins(make_zone):
     zone.sort()
 
     assert set(zone.organized()) == {"Invoices/invoice.pdf", "PDF/other.pdf"}
+
+
+def test_extension_rules_do_not_apply_to_folders(make_zone):
+    zone = make_zone([
+        make_rule("Zip", [".zip"], "extension", folder="Zip"),
+        make_rule("Default", [".*"], "regex", folder="Other"),
+    ])
+    zone.add("folder.zip/a.txt")
+    zone.add("file.zip")
+
+    zone.sort()
+
+    assert set(zone.organized()) == {"Zip/file.zip", "Other/folder.zip/a.txt"}

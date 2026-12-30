@@ -272,12 +272,17 @@ class FileSorter:
         """
         item_name = item_path.name
         source_path = self.__path_repository.get_source_path()
+        is_folder = item_path.is_dir()
         for rule in self.__sorting_rules:
             if (not include_surface_rules and rule.search_scope == 'surface'
                     and rule.handling_strategy != 'ignore'):
                 continue
 
             if rule.match_by == "extension":
+                # The dot in a folder name is not an extension: "backup.zip" may be a folder
+                if is_folder:
+                    continue
+
                 _, extension = os.path.splitext(item_name)
                 if extension.lower() in [p.lower() for p in rule.patterns]:
                     return rule
