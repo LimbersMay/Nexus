@@ -144,6 +144,50 @@ class FileSorter:
             print(f"Error checking protected path for {item_path}: {e}")
             return False
 
+    @staticmethod
+    def __get_available_path(path: pathlib.Path) -> pathlib.Path:
+        """
+        Return the given path, or the first free variation of it if it is taken: "a.pdf" -> "a (1).pdf".
+        shutil.move overwrites existing files silently, so the destination must always be free.
+        """
+        # Folder names have no extension: "v1.2" must become "v1.2 (1)"
+        stem, suffix = (path.name, "") if path.is_dir() else (path.stem, path.suffix)
+
+        candidate = path
+        counter = 1
+        while os.path.lexists(candidate):
+            candidate = path.with_name(f"{stem} ({counter}){suffix}")
+            counter += 1
+
+        return candidate
+
+    @staticmethod
+    def __discard_failed_copy(original: pathlib.Path, copy: pathlib.Path):
+        """
+        When a file is in use, shutil.move copies it but cannot remove the original.
+        Discard that copy, only while the original is still there, or each run would add another one.
+        """
+        try:
+            if original.is_file() and copy.is_file():
+                copy.unlink()
+        except OSError as e:
+            print(f"Error discarding incomplete copy {copy}: {e}")
+
+    @staticmethod
+    def __has_files(folder_path: pathlib.Path) -> bool:
+        """
+        Check if there is any file left in the folder, at any depth.
+        If part of the folder cannot be read, assume there is.
+        """
+        def raise_error(error: OSError):
+            raise error
+
+        try:
+            return any(files for _, _, files in os.walk(folder_path, onerror=raise_error))
+        except OSError as e:
+            print(f"Error reading folder {folder_path}: {e}")
+            return True
+
     def __process_file(self, file_path: pathlib.Path, rule: Optional[SortingRule] = None):
         """
         Process a single file: determine its destination folder, move it, and track it.
@@ -174,7 +218,12 @@ class FileSorter:
         # 4. Create destination path and move file
         destination_folder_path = self.__destination_path / destination_folder_name
         destination_folder_path.mkdir(parents=True, exist_ok=True)
-        final_file_path = destination_folder_path / file_path.name
+
+        # The file is already where it should be
+        if destination_folder_path.samefile(file_path.parent):
+            return
+
+        final_file_path = self.__get_available_path(destination_folder_path / file_path.name)
 
         try:
             shutil.move(str(file_path), str(final_file_path))
@@ -187,7 +236,7 @@ class FileSorter:
                 return
 
             items_to_track = OrderedFile(
-                name=file_path.name,
+                name=final_file_path.name,
                 ordered_date=datetime.datetime.now().date(),
                 path=str(final_file_path),
                 rule_name_applied=rule.rule_name,
@@ -197,6 +246,7 @@ class FileSorter:
 
         except Exception as e:
             print(f"Error moving file {file_path} to {final_file_path}: {e}")
+            self.__discard_failed_copy(file_path, final_file_path)
 
     def __process_folder(self, folder_path: pathlib.Path, rule: Optional[SortingRule] = None):
         if not folder_path.exists():
@@ -217,32 +267,33 @@ class FileSorter:
                 return
 
             # 2. Process each file in the folder
-            for sub_item in folder_path.rglob('*'):
+            for sub_item in list(folder_path.rglob('*')):
                 sub_rule = self.__find_matching_rule(sub_item)
                 if sub_item.is_file():
                     self.__process_file(sub_item, sub_rule)
 
-            # 3. Delete the empty folder if specified
-            if rule and rule.delete_empty_after_processing:
+            # 3. Delete the folder if specified, only when every file was moved out of it
+            if rule.delete_empty_after_processing and not self.__has_files(folder_path):
                 try:
                     send2trash(str(folder_path))
                 except Exception as e:
-                    print(f"Error deleting non-empty folder {folder_path}: {e}")
+                    print(f"Error deleting empty folder {folder_path}: {e}")
 
         elif action == 'move':
             destination_base = self.__path_repository.get_destination_path()
             destination_folder = rule.destination_folder if rule.destination_folder else 'Folders'
 
-            final_destination_path = destination_base / destination_folder / folder_path.name
-
             # Ensure the destination folder exists
             (destination_base / destination_folder).mkdir(exist_ok=True, parents=True)
+
+            final_destination_path = self.__get_available_path(
+                destination_base / destination_folder / folder_path.name)
 
             try:
                 shutil.move(str(folder_path), str(final_destination_path))
                 if rule and rule.lifecycle and rule.lifecycle.enabled:
                     items_to_track = OrderedFile(
-                        name=folder_path.name,
+                        name=final_destination_path.name,
                         ordered_date=datetime.datetime.now().date(),
                         path=str(final_destination_path),
                         rule_name_applied=action,

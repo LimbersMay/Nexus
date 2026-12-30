@@ -270,7 +270,7 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | `handlingStrategy` | `string` | No | `"move"` | Acción: `"move"`, `"process_contents"` o `"ignore"` (ver [Estrategias de Manejo](#estrategias-de-manejo)). |
 | `destinationFolder` | `string\|null` | No | `null` | Subcarpeta dentro de `destinationPath`. Requerida para `move` y `process_contents`. Usa `"."` para dejar en la raíz de destino. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Política de retención. Si es `null` o se omite, no se rastrea el ítem ni se limpia automáticamente. |
-| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos. |
+| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos, solo si no queda ningún archivo dentro (ignorado, demasiado grande, en uso…). |
 
 ```json
 {
@@ -318,7 +318,7 @@ En cada ejecución, el **Auditor** compara fechas contra la política de la regl
 
 ### `move`
 
-Mueve el ítem (archivo **o** carpeta) a `destinationPath/destinationFolder/`, conservando su nombre.
+Mueve el ítem (archivo **o** carpeta) a `destinationPath/destinationFolder/`, conservando su nombre. Si ese nombre ya existe, se añade un número (`report (1).pdf`); nunca se sobrescribe nada.
 
 ```
 Origen:  Downloads/report.pdf

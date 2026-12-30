@@ -270,7 +270,7 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | `handlingStrategy` | `string` | No | `"move"` | What to do with matched items: `"move"`, `"process_contents"`, or `"ignore"` (see [Handling Strategies](#handling-strategies)). |
 | `destinationFolder` | `string\|null` | No | `null` | Subfolder within `destinationPath` to place matched items. Supports nested paths (e.g., `"TV\\Series"`). Required for `move` and `process_contents` strategies. Use `"."` to place items directly in the destination root. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Retention policy for matched items. If `null` or omitted, no lifecycle tracking is applied — items are moved but never automatically cleaned up. |
-| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted. |
+| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted, only if no files are left in it (ignored, over the size limit, in use…). |
 
 ```json
 {
@@ -318,7 +318,7 @@ On each run, the **Auditor** reads this registry, compares dates against the lif
 
 ### `move`
 
-Moves the matched item (file **or** folder) directly into `destinationPath/destinationFolder/`. The item retains its original name.
+Moves the matched item (file **or** folder) directly into `destinationPath/destinationFolder/`. The item retains its original name; if that name is already taken, a number is added (`report (1).pdf`). Existing items are never overwritten.
 
 ```
 Source:  Downloads/report.pdf

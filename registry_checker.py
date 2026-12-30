@@ -138,7 +138,7 @@ class Auditor:
         # 3.1 Remove deleted items from registry
         if items_to_remote_from_registry:
             for item in items_to_remote_from_registry:
-                self.__ordered_files_repository.delete(item.name)
+                self.__ordered_files_repository.delete(item.path)
 
         # 4. Send notification
         if items_deleted_count > 0:

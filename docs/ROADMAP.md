@@ -1,6 +1,6 @@
 # Nexus: propuestas pendientes
 
-Notas para retomar el trabajo. **Son propuestas, no está hecho nada de esto.**
+Notas para retomar el trabajo. **Son propuestas; lo ya hecho está marcado como «Hecho».**
 Estado del repo cuando se escribió: 2026-11-10, rama `feat/main-deep-hunter-rule`, último commit `b399fd7`.
 
 Orden recomendado: primero la **Parte 1** (correcciones y pruebas) y después la **Parte 2** (motor de reglas).
@@ -14,32 +14,30 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 ### Riesgos al mover o borrar
 
-1. **`process_contents` con `deleteEmptyAfterProcessing` puede mandar a la papelera una carpeta que no está vacía.**
-   - Dónde: `FileSorter.__process_folder`.
-   - Problema: si algún archivo no se movió (supera el tamaño máximo, no tiene regla, falló el movimiento), la carpeta se envía a la papelera igualmente, con lo que quedaba dentro. Va a la papelera, así que se recupera, pero no es lo que promete el nombre.
-   - Además, a cada archivo se le aplica *su propia* regla, y el `destinationFolder` de la regla de la carpeta no se usa para nada.
-   - Propuesta: comprobar que la carpeta quedó realmente vacía antes de borrarla, y decidir si los archivos sin regla usan el destino de la regla de la carpeta.
+1. **Hecho (2026-12-30).** `deleteEmptyAfterProcessing` solo manda la carpeta a la papelera si no queda ningún archivo dentro.
+   - Sigue pendiente: a cada archivo se le aplica *su propia* regla, y el `destinationFolder` de la regla de la carpeta no se usa. Decidir si los archivos sin regla usan ese destino.
 
-2. **Un archivo con nombre repetido en el destino no se mueve y nadie se entera.**
-   - Dónde: `FileSorter.__process_file` y `__process_folder`.
-   - Problema: en Windows `shutil.move` falla si ya existe el destino, y el error solo se imprime con `print`. El archivo se queda en Descargas.
-   - Propuesta: añadir un sufijo (`archivo (1).pdf`), o dejarlo como política configurable por regla (`onConflict`: `rename` / `skip` / `overwrite`). En cualquier caso, avisar con una notificación.
+2. **Hecho (2026-12-30).** Un nombre repetido en el destino recibe un sufijo (`archivo (1).pdf`).
+   - Antes el archivo nuevo **sobrescribía** al existente sin avisar: `shutil.move` copia encima cuando el renombrado falla.
+   - Pendiente, si hace falta: política configurable por regla (`onConflict`: `rename` / `skip` / `overwrite`).
 
-3. **El registro de archivos se identifica por nombre, no por ruta.**
-   - Dónde: `ConfigOrderedFilesRepository.find` y `delete`.
-   - Problema: con dos archivos llamados igual en carpetas distintas, `delete` quita la entrada equivocada.
-   - Propuesta: usar la ruta completa como identificador.
+3. **Hecho (2026-12-30).** El registro de archivos se identifica por ruta completa, no por nombre.
 
 4. **`settings.json` guarda a la vez la configuración y el registro, y se reescribe entero sin protección.**
    - Dónde: `JsonConfigPersister.save`.
    - Problema: si el programa se corta justo mientras escribe, se pueden perder las reglas.
    - Propuesta: escribir en un archivo temporal y renombrarlo al terminar. Mejor aún, separar el registro (`orderedFiles`) en su propio archivo.
 
+### Reglas que no se aplican como se espera
+
+- **Las carpetas movidas nunca caducan.** `FileSorter.__process_folder` las registra con `rule_name_applied=action` (`"move"`) en lugar del nombre de la regla, y el `Auditor` no encuentra su política. Ojo: al corregirlo, empezarán a borrarse carpetas que hoy se conservan.
+- **Una regla `surface` anula a una `recursive` posterior.** Dentro de una subcarpeta, la primera coincidencia es la superficial, que no se aplica ahí, y ya no se prueban las siguientes.
+
 ### Modelo y validación
 
 5. **`searchScope` es obligatorio y es un `str` libre.**
    - Dónde: `SortingRule` en `models/models.py`.
-   - Problema: cualquier `settings.json` anterior al commit `b399fd7` deja de cargar, y un error de tipeo (`"recursve"`) se trata en silencio como superficial.
+   - Problema: cualquier `settings.json` anterior al commit `b399fd7` deja de cargar (también `settings.example.json` y los ejemplos del README), y un error de tipeo (`"recursve"`) se trata en silencio como superficial.
    - Propuesta: `Literal['surface', 'recursive'] = 'surface'`. Con eso sobra el `getattr(rule, 'search_scope', 'surface')` de `FileSorter.sort`.
 
 6. **El comentario de `__is_protected_path` dice lo contrario de lo que hace.**
@@ -52,11 +50,9 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 ### Lo que falta
 
-- **Pruebas.** No hay ninguna. Lo más valioso para empezar, con `pytest` y carpetas temporales (`tmp_path`):
+- **Más pruebas.** Ya hay de mover archivos, nombres repetidos, `process_contents` y el `Auditor` (`python -m pytest`, con `requirements-dev.txt`). Faltan:
   - `is_zone_allowed_to_run`, incluido el caso de la ventana horaria que cruza la medianoche.
   - El emparejamiento de reglas (extensión, regex, glob).
-  - Mover archivos, nombres repetidos, carpetas con `process_contents`.
-  - El `Auditor`: expiración y limpieza del registro.
 - **Modo `--dry-run`**: que diga qué movería o borraría sin tocar nada.
 - **`logging` en lugar de `print`**, para no perder los errores cuando corre sin consola (`--windowed`).
 - **`requirements.txt` está en UTF-16** (probablemente por generarlo desde PowerShell). Pasarlo a UTF-8.
@@ -133,7 +129,7 @@ Para que "vuelve a entrar" sea posible, el motor trabaja con una **cola de eleme
 
 ### Orden de implementación sugerido
 
-1. Parte 1 completa, o al menos los puntos 1, 2 y 5 más unas pruebas básicas.
+1. Lo que queda de la Parte 1, o al menos el punto 5.
 2. Que el emparejamiento devuelva regla y capturas, y pasar a cola de elementos, **sin cambiar el comportamiento**.
 3. Introducir `actions` con `move` e `ignore`, manteniendo la compatibilidad con `handlingStrategy`.
 4. Añadir `rename`.
