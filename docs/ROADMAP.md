@@ -30,7 +30,7 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 ### Reglas que no se aplican como se espera
 
-- **Las carpetas movidas nunca caducan.** `FileSorter.__process_folder` las registra con `rule_name_applied=action` (`"move"`) en lugar del nombre de la regla, y el `Auditor` no encuentra su política. Ojo: al corregirlo, empezarán a borrarse carpetas que hoy se conservan.
+- **Hecho (2026-12-30).** Las carpetas movidas caducan según su regla, y van siempre a la papelera aunque la acción sea `delete`.
 - **Una regla `surface` anula a una `recursive` posterior.** Dentro de una subcarpeta, la primera coincidencia es la superficial, que no se aplica ahí, y ya no se prueban las siguientes.
 
 ### Modelo y validación

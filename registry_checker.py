@@ -79,7 +79,8 @@ class Auditor:
 
                 if days_expired > policy.days_to_keep:
                     try:
-                        if policy.action == 'trash':
+                        # A folder may hold anything: it always goes to the trash, so it can be recovered
+                        if policy.action == 'trash' or item_path.is_dir():
                             self.__file_operations.trash(item_path, "expired")
                         elif policy.action == 'delete':
                             self.__file_operations.delete(item_path, "expired")

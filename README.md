@@ -295,7 +295,7 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | No | `true` | Whether lifecycle management is active for this rule. Set to `false` to keep matched items forever. |
-| `action` | `string` | No | `"trash"` | Action to perform when the retention period expires: `"trash"` (send to recycle bin via Send2Trash) or `"delete"` (permanent deletion). |
+| `action` | `string` | No | `"trash"` | Action to perform when the retention period expires: `"trash"` (send to recycle bin via Send2Trash) or `"delete"` (permanent deletion). Folders always go to the recycle bin, even with `"delete"`. |
 | `daysToKeep` | `integer` | No | `30` | Number of days after organization before the item is cleaned up. |
 
 ### Ordered Files (Internal)

@@ -295,7 +295,7 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | Clave | Tipo | Requerido | Default | Descripción |
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | No | `true` | Activa o desactiva el ciclo de vida para la regla. |
-| `action` | `string` | No | `"trash"` | Acción al expirar: `"trash"` (papelera) o `"delete"` (borrado permanente). |
+| `action` | `string` | No | `"trash"` | Acción al expirar: `"trash"` (papelera) o `"delete"` (borrado permanente). Las carpetas van siempre a la papelera, también con `"delete"`. |
 | `daysToKeep` | `integer` | No | `30` | Días antes de ejecutar la acción. |
 
 ### Ordered Files (Interno)

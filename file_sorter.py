@@ -254,7 +254,7 @@ class FileSorter:
                         name=final_destination_path.name,
                         ordered_date=datetime.datetime.now().date(),
                         path=str(final_destination_path),
-                        rule_name_applied=action,
+                        rule_name_applied=rule.rule_name,
                     )
                     self.__newly_tracked_items.append(items_to_track)
 
