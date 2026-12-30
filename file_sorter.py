@@ -4,7 +4,6 @@ import os
 import pathlib
 import re
 import shutil
-from importlib.util import source_hash
 from typing import List, Optional
 
 from send2trash import send2trash
@@ -166,7 +165,7 @@ class FileSorter:
         if file_path.stat().st_size >= (self.__size_limit * 1024 * 1024):
             return
 
-        # 3.1 Check if handling strategy is ignore
+        # 3.1 Check if handling strategy is ignored
         if not rule or rule.handling_strategy == 'ignore':
             return
 

@@ -1,13 +1,50 @@
+import datetime
+
 from models.app_config import ZoneConfig, RootConfig
 from file_sorter import FileSorter
 from helpers.config_loader import load_config
 from helpers.directory_creator import DirectoryCreator
+from models.models import ScheduleConfig
 from registry_checker import Auditor
 from services.json_config_persister import JsonConfigPersister
 from services.notification_service import PlyerNotificationService
 from services.ordered_files_repository import ConfigOrderedFilesRepository
 from services.path_repository import ConfigPathRepository
 from services.settings_repository import ConfigSettingsRepository
+
+
+def is_zone_allowed_to_run(schedule: ScheduleConfig) -> bool:
+    """"
+    Evaluate if the current rule can be applied according to its schedule configuration.
+     - If the rule has no schedule, it's always allowed.
+     - If the rule has a schedule, check if it's enabled and if the current time falls within the allowed days and hours.
+    """
+
+    if not schedule or not schedule.enabled:
+        return True
+
+    now_dt = datetime.datetime.now()
+    current_time = now_dt.time()
+    current_day_name = now_dt.strftime("%A")
+
+    allowed_days = schedule.allowed_days
+    start_time = schedule.start_time
+    end_time = schedule.end_time
+
+    # Compare the weekkday
+    if allowed_days and current_day_name not in allowed_days:
+        return False
+
+    # Compare window time
+    if start_time and end_time:
+        if start_time <= end_time:
+            if not (start_time <= current_time <= end_time):
+                return False
+        else:  # Time window spans midnight
+            if not (current_time >= start_time or current_time <= end_time):
+                return False
+
+    return True
 
 
 def main():
@@ -23,6 +60,10 @@ def main():
     notification_service = PlyerNotificationService()
 
     for zone_config in root_config.zones:
+        if zone_config.schedule:
+            if not is_zone_allowed_to_run(zone_config.schedule):
+                continue
+
         path_repository = ConfigPathRepository(zone_config.paths)
         settings_repository = ConfigSettingsRepository(zone_config)
         ordered_files_repository = ConfigOrderedFilesRepository(zone_config, global_persister)
