@@ -659,6 +659,8 @@ python main.py
 
 The application runs once through all zones and exits. Ideal for testing your configuration or running via a scheduled task.
 
+Every moved or removed item, and every error, is written to `data/nexus.log`. If a run had errors, a notification tells you to check it. A file that is in use is left where it is and tried again on the next run.
+
 ### Autorun on Windows (via .exe)
 
 1. **Install PyInstaller:**
@@ -753,7 +755,8 @@ Nexus/
 │
 ├── helpers/
 │   ├── config_loader.py            # load_config() — reads and validates settings.json
-│   └── directory_creator.py        # DirectoryCreator — ensures destination folders exist
+│   ├── directory_creator.py        # DirectoryCreator — ensures destination folders exist
+│   └── logging_setup.py            # setup_logging() — writes data/nexus.log
 │
 └── assets/
     └── work.ico                    # Application icon

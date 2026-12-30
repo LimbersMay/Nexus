@@ -23,10 +23,10 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 3. **Hecho (2026-12-30).** El registro de archivos se identifica por ruta completa, no por nombre.
 
-4. **`settings.json` guarda a la vez la configuración y el registro, y se reescribe entero sin protección.**
-   - Dónde: `JsonConfigPersister.save`.
-   - Problema: si el programa se corta justo mientras escribe, se pueden perder las reglas.
-   - Propuesta: escribir en un archivo temporal y renombrarlo al terminar. Mejor aún, separar el registro (`orderedFiles`) en su propio archivo.
+4. **Hecho (2026-12-30).** `settings.json` se escribe en un archivo temporal y se cambia por el real al terminar, así que un corte a mitad no pierde las reglas.
+   - Pendiente, si hace falta: separar el registro (`orderedFiles`) en su propio archivo.
+
+- **Hecho (2026-12-30).** Un archivo caducado que está en uso, o una zona que falla, ya no detiene el resto de la ejecución.
 
 ### Reglas que no se aplican como se espera
 
@@ -51,7 +51,8 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
   - `is_zone_allowed_to_run`, incluido el caso de la ventana horaria que cruza la medianoche.
   - El emparejamiento de reglas (extensión, regex, glob).
 - **Modo `--dry-run`**: que diga qué movería o borraría sin tocar nada.
-- **`logging` en lugar de `print`**, para no perder los errores cuando corre sin consola (`--windowed`).
+- **Hecho (2026-12-30).** Registro en `data/nexus.log` en lugar de `print`, con una notificación si hubo errores.
+- **Documentar y validar `schedule`.** No está en los README, y un día mal escrito (`lunes` o `monday` en lugar de `Monday`) nunca coincide y no avisa.
 - **`requirements.txt` está en UTF-16** (probablemente por generarlo desde PowerShell). Pasarlo a UTF-8.
 - **`.gitignore`**: añadir `build/` y `dist/`. Decidir si `main.spec` se versiona.
 

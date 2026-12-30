@@ -1,4 +1,4 @@
-import glob
+import logging
 import os
 import shutil
 from datetime import datetime
@@ -13,6 +13,8 @@ from services.ordered_files_repository import OrderedFilesRepository
 from services.path_repository import PathRepository
 from services.settings_repository import SettingsRepository
 from services.notification_service import NotificationService
+
+logger = logging.getLogger("nexus.auditor")
 
 
 class Auditor:
@@ -77,14 +79,20 @@ class Auditor:
                 days_expired = (datetime.now().date() - item.ordered_date).days
 
                 if days_expired > policy.days_to_keep:
-                    if policy.action == 'trash':
-                        send2trash(item.path)
-                    elif policy.action == 'delete':
-                        if item_path.is_dir():
-                            shutil.rmtree(item.path) # Remove directory and its contents
-                        else:
-                            os.remove(item.path) # Remove file
+                    try:
+                        if policy.action == 'trash':
+                            send2trash(item.path)
+                        elif policy.action == 'delete':
+                            if item_path.is_dir():
+                                shutil.rmtree(item.path) # Remove directory and its contents
+                            else:
+                                os.remove(item.path) # Remove file
+                    except Exception as e:
+                        # It may be in use. It stays registered, so the next run tries again
+                        logger.error("Error removing expired item %s: %s", item.path, e)
+                        continue
 
+                    logger.info("Removed expired item %s (%s)", item.path, policy.action)
                     items_deleted_count += 1
                     items_to_remote_from_registry.append(item)
 

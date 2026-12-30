@@ -614,6 +614,8 @@ python main.py
 
 Ejecuta todas las zonas una vez y termina. Útil para probar tu configuración o programar con tareas.
 
+Cada elemento movido o eliminado, y cada error, se escribe en `data/nexus.log`. Si hubo errores, una notificación te avisa para que lo revises. Un archivo en uso se deja donde está y se vuelve a intentar en la siguiente ejecución.
+
 ### Inicio Automático en Windows (vía .exe)
 
 1. **Instala PyInstaller:**
@@ -708,7 +710,8 @@ Nexus/
 │
 ├── helpers/
 │   ├── config_loader.py            # load_config() — lee y valida settings.json
-│   └── directory_creator.py        # DirectoryCreator — asegura carpetas destino
+│   ├── directory_creator.py        # DirectoryCreator — asegura carpetas destino
+│   └── logging_setup.py            # setup_logging() — escribe data/nexus.log
 │
 └── assets/
     └── work.ico                    # Icono de la aplicación

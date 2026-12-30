@@ -1,5 +1,6 @@
 import datetime
 import fnmatch
+import logging
 import os
 import pathlib
 import re
@@ -14,6 +15,8 @@ from services.ordered_files_repository import OrderedFilesRepository
 from services.path_repository import PathRepository
 from services.settings_repository import SettingsRepository
 from services.notification_service import NotificationService
+
+logger = logging.getLogger("nexus.file_sorter")
 
 
 class FileSorter:
@@ -141,7 +144,7 @@ class FileSorter:
             return False
 
         except Exception as e:
-            print(f"Error checking protected path for {item_path}: {e}")
+            logger.error("Error checking protected path for %s: %s", item_path, e)
             return False
 
     @staticmethod
@@ -171,7 +174,7 @@ class FileSorter:
             if original.is_file() and copy.is_file():
                 copy.unlink()
         except OSError as e:
-            print(f"Error discarding incomplete copy {copy}: {e}")
+            logger.error("Error discarding incomplete copy %s: %s", copy, e)
 
     @staticmethod
     def __has_files(folder_path: pathlib.Path) -> bool:
@@ -185,7 +188,7 @@ class FileSorter:
         try:
             return any(files for _, _, files in os.walk(folder_path, onerror=raise_error))
         except OSError as e:
-            print(f"Error reading folder {folder_path}: {e}")
+            logger.error("Error reading folder %s: %s", folder_path, e)
             return True
 
     def __process_file(self, file_path: pathlib.Path, rule: Optional[SortingRule] = None):
@@ -227,6 +230,7 @@ class FileSorter:
 
         try:
             shutil.move(str(file_path), str(final_file_path))
+            logger.info("Moved %s to %s", file_path, final_file_path)
 
             # 5. Track the moved file if lifecycle is enabled
             has_active_lifecycle = rule and rule.lifecycle and rule.lifecycle.enabled
@@ -245,7 +249,7 @@ class FileSorter:
             self.__newly_tracked_items.append(items_to_track)
 
         except Exception as e:
-            print(f"Error moving file {file_path} to {final_file_path}: {e}")
+            logger.error("Error moving file %s to %s: %s", file_path, final_file_path, e)
             self.__discard_failed_copy(file_path, final_file_path)
 
     def __process_folder(self, folder_path: pathlib.Path, rule: Optional[SortingRule] = None):
@@ -276,8 +280,9 @@ class FileSorter:
             if rule.delete_empty_after_processing and not self.__has_files(folder_path):
                 try:
                     send2trash(str(folder_path))
+                    logger.info("Sent empty folder %s to the trash", folder_path)
                 except Exception as e:
-                    print(f"Error deleting empty folder {folder_path}: {e}")
+                    logger.error("Error deleting empty folder %s: %s", folder_path, e)
 
         elif action == 'move':
             destination_base = self.__path_repository.get_destination_path()
@@ -291,6 +296,7 @@ class FileSorter:
 
             try:
                 shutil.move(str(folder_path), str(final_destination_path))
+                logger.info("Moved %s to %s", folder_path, final_destination_path)
                 if rule and rule.lifecycle and rule.lifecycle.enabled:
                     items_to_track = OrderedFile(
                         name=final_destination_path.name,
@@ -303,7 +309,7 @@ class FileSorter:
                 else:
                     self.__untracked_items_counter += 1
             except Exception as e:
-                print(f"Error moving folder {folder_path} to {final_destination_path}: {e}")
+                logger.error("Error moving folder %s to %s: %s", folder_path, final_destination_path, e)
 
     def __find_matching_rule(self, item_path: pathlib.Path) -> Optional[SortingRule]:
         """"
