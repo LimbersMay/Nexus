@@ -1,4 +1,4 @@
-import glob
+import logging
 import os
 import shutil
 from datetime import datetime
@@ -7,22 +7,27 @@ from typing import List
 
 from send2trash import send2trash
 
+from models.app_config import ZoneConfig
 from models.models import OrderedFile, SortingRule
 from services.ordered_files_repository import OrderedFilesRepository
 from services.path_repository import PathRepository
 from services.settings_repository import SettingsRepository
 from services.notification_service import NotificationService
 
+logger = logging.getLogger("nexus.auditor")
+
 
 class Auditor:
     def __init__(self, path_repository: PathRepository,
                  ordered_files_repository: OrderedFilesRepository,
                  settings_repository: SettingsRepository,
-                 notificator_service: NotificationService):
+                 notificator_service: NotificationService,
+                 zone_config: ZoneConfig):
         self.__path_repository = path_repository
         self.__ordered_files_repository = ordered_files_repository
         self.__settings_repository = settings_repository
         self.__notification_service = notificator_service
+        self.__zone_config = zone_config
 
         self.__build_policy_map()
 
@@ -74,14 +79,20 @@ class Auditor:
                 days_expired = (datetime.now().date() - item.ordered_date).days
 
                 if days_expired > policy.days_to_keep:
-                    if policy.action == 'trash':
-                        send2trash(item.path)
-                    elif policy.action == 'delete':
-                        if item_path.is_dir():
-                            shutil.rmtree(item.path) # Remove directory and its contents
-                        else:
-                            os.remove(item.path) # Remove file
+                    try:
+                        if policy.action == 'trash':
+                            send2trash(item.path)
+                        elif policy.action == 'delete':
+                            if item_path.is_dir():
+                                shutil.rmtree(item.path) # Remove directory and its contents
+                            else:
+                                os.remove(item.path) # Remove file
+                    except Exception as e:
+                        # It may be in use. It stays registered, so the next run tries again
+                        logger.error("Error removing expired item %s: %s", item.path, e)
+                        continue
 
+                    logger.info("Removed expired item %s (%s)", item.path, policy.action)
                     items_deleted_count += 1
                     items_to_remote_from_registry.append(item)
 
@@ -135,8 +146,8 @@ class Auditor:
         # 3.1 Remove deleted items from registry
         if items_to_remote_from_registry:
             for item in items_to_remote_from_registry:
-                self.__ordered_files_repository.delete(item.name)
+                self.__ordered_files_repository.delete(item.path)
 
         # 4. Send notification
         if items_deleted_count > 0:
-            self.__notification_service.send_notification(f"{items_deleted_count} items have been deleted")
+            self.__notification_service.send_notification(f"{items_deleted_count} items have been deleted from {self.__zone_config.zone_name} zone")

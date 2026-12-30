@@ -268,9 +268,10 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | `patterns` | `string[]` | Yes | — | A list of patterns to try. Behavior depends on the `matchBy` strategy (see [Pattern Matching](#pattern-matching)). |
 | `matchBy` | `string` | Yes | — | Pattern matching strategy: `"extension"`, `"regex"`, or `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | What to do with matched items: `"move"`, `"process_contents"`, or `"ignore"` (see [Handling Strategies](#handling-strategies)). |
+| `searchScope` | `string` | No | `"surface"` | Where to look for matches: `"surface"` (only the top level of `sourcePath`) or `"recursive"` (also inside its subfolders). Place recursive rules **before** surface rules that match the same items. |
 | `destinationFolder` | `string\|null` | No | `null` | Subfolder within `destinationPath` to place matched items. Supports nested paths (e.g., `"TV\\Series"`). Required for `move` and `process_contents` strategies. Use `"."` to place items directly in the destination root. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Retention policy for matched items. If `null` or omitted, no lifecycle tracking is applied — items are moved but never automatically cleaned up. |
-| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted. |
+| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted, only if no files are left in it (ignored, over the size limit, in use…). |
 
 ```json
 {
@@ -318,7 +319,7 @@ On each run, the **Auditor** reads this registry, compares dates against the lif
 
 ### `move`
 
-Moves the matched item (file **or** folder) directly into `destinationPath/destinationFolder/`. The item retains its original name.
+Moves the matched item (file **or** folder) directly into `destinationPath/destinationFolder/`. The item retains its original name; if that name is already taken, a number is added (`report (1).pdf`). Existing items are never overwritten.
 
 ```
 Source:  Downloads/report.pdf
@@ -658,6 +659,8 @@ python main.py
 
 The application runs once through all zones and exits. Ideal for testing your configuration or running via a scheduled task.
 
+Every moved or removed item, and every error, is written to `data/nexus.log`. If a run had errors, a notification tells you to check it. A file that is in use is left where it is and tried again on the next run.
+
 ### Autorun on Windows (via .exe)
 
 1. **Install PyInstaller:**
@@ -752,7 +755,8 @@ Nexus/
 │
 ├── helpers/
 │   ├── config_loader.py            # load_config() — reads and validates settings.json
-│   └── directory_creator.py        # DirectoryCreator — ensures destination folders exist
+│   ├── directory_creator.py        # DirectoryCreator — ensures destination folders exist
+│   └── logging_setup.py            # setup_logging() — writes data/nexus.log
 │
 └── assets/
     └── work.ico                    # Application icon

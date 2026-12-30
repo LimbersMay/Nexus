@@ -5,3 +5,5 @@ data/settings_backup.json
 data/settingsdev.json
 *.exe
 *.lnk
+data/nexus.log*
+data/*.tmp

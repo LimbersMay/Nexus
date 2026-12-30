@@ -1,12 +1,10 @@
-from typing import List
-
-from pydantic import Field
+from typing import List, Optional
 
 from models.base import CamelCaseModel
 from models.models import (
     GlobalSettings,
     OrderedFile,
-    PathConfig, SortingRule,
+    PathConfig, SortingRule, ScheduleConfig,
 )
 
 
@@ -19,6 +17,7 @@ class ZoneConfig(CamelCaseModel):
 
     paths: PathConfig
     settings: GlobalSettings
+    schedule: Optional[ScheduleConfig] = None
 
     # --- Sorting rules ---
     rules: List[SortingRule]

@@ -268,9 +268,10 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | `patterns` | `string[]` | Sí | — | Lista de patrones. El comportamiento depende de `matchBy` (ver [Coincidencia de Patrones](#coincidencia-de-patrones)). |
 | `matchBy` | `string` | Sí | — | Estrategia: `"extension"`, `"regex"` o `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | Acción: `"move"`, `"process_contents"` o `"ignore"` (ver [Estrategias de Manejo](#estrategias-de-manejo)). |
+| `searchScope` | `string` | No | `"surface"` | Dónde buscar coincidencias: `"surface"` (solo el primer nivel de `sourcePath`) o `"recursive"` (también en sus subcarpetas). Coloca las reglas recursivas **antes** de las superficiales que coincidan con los mismos ítems. |
 | `destinationFolder` | `string\|null` | No | `null` | Subcarpeta dentro de `destinationPath`. Requerida para `move` y `process_contents`. Usa `"."` para dejar en la raíz de destino. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Política de retención. Si es `null` o se omite, no se rastrea el ítem ni se limpia automáticamente. |
-| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos. |
+| `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos, solo si no queda ningún archivo dentro (ignorado, demasiado grande, en uso…). |
 
 ```json
 {
@@ -318,7 +319,7 @@ En cada ejecución, el **Auditor** compara fechas contra la política de la regl
 
 ### `move`
 
-Mueve el ítem (archivo **o** carpeta) a `destinationPath/destinationFolder/`, conservando su nombre.
+Mueve el ítem (archivo **o** carpeta) a `destinationPath/destinationFolder/`, conservando su nombre. Si ese nombre ya existe, se añade un número (`report (1).pdf`); nunca se sobrescribe nada.
 
 ```
 Origen:  Downloads/report.pdf
@@ -613,6 +614,8 @@ python main.py
 
 Ejecuta todas las zonas una vez y termina. Útil para probar tu configuración o programar con tareas.
 
+Cada elemento movido o eliminado, y cada error, se escribe en `data/nexus.log`. Si hubo errores, una notificación te avisa para que lo revises. Un archivo en uso se deja donde está y se vuelve a intentar en la siguiente ejecución.
+
 ### Inicio Automático en Windows (vía .exe)
 
 1. **Instala PyInstaller:**
@@ -707,7 +710,8 @@ Nexus/
 │
 ├── helpers/
 │   ├── config_loader.py            # load_config() — lee y valida settings.json
-│   └── directory_creator.py        # DirectoryCreator — asegura carpetas destino
+│   ├── directory_creator.py        # DirectoryCreator — asegura carpetas destino
+│   └── logging_setup.py            # setup_logging() — escribe data/nexus.log
 │
 └── assets/
     └── work.ico                    # Icono de la aplicación

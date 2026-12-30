@@ -1,6 +1,6 @@
 import datetime
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal, Optional, List
 
 from pydantic import field_validator
 
@@ -44,13 +44,21 @@ class PathConfig(CamelCaseModel):
             raise ValueError('Destination path cannot be empty')
         return v
 
+class ScheduleConfig(CamelCaseModel):
+    enabled: bool = False
+    allowed_days: Optional[List[str]] = None
+    start_time: Optional[datetime.time] = None
+    end_time: Optional[datetime.time] = None
+
+
 class SortingRule(CamelCaseModel):
     rule_name: str
     patterns: list[str]
     lifecycle: Optional[LifecyclePolicy] = None
     destination_folder: Optional[str] = None
     match_by: Literal['extension', 'regex', 'glob']
-    handlingStrategy: Literal['process_contents', 'move', 'ignore'] = 'move'
+    handling_strategy: Literal['process_contents', 'move', 'ignore'] = 'move'
+    search_scope: Literal['surface', 'recursive'] = 'surface'
 
     """Defines """
     delete_empty_after_processing: bool = False

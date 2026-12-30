@@ -22,11 +22,11 @@ class OrderedFilesRepository(ABC):
         pass
 
     @abstractmethod
-    def find(self, file_name: str) -> Optional[OrderedFile]:
+    def find(self, path: str) -> Optional[OrderedFile]:
         pass
 
     @abstractmethod
-    def delete(self, file_name: str) -> None:
+    def delete(self, path: str) -> None:
         pass
 
 class ConfigOrderedFilesRepository(OrderedFilesRepository):
@@ -40,18 +40,21 @@ class ConfigOrderedFilesRepository(OrderedFilesRepository):
         return self.__ordered_files
 
     def save_ordered_files(self, new_ordered_files: List[OrderedFile]) -> None:
+        # The path identifies an item: a new entry replaces the previous one for the same path
+        new_paths = {new_file.path for new_file in new_ordered_files}
+        self.__ordered_files = [f for f in self.__ordered_files if f.path not in new_paths]
         self.__ordered_files.extend(new_ordered_files)
         self.__zone_config.ordered_files = self.__ordered_files
         self.__persister.save()
 
-    def find(self, file_name: str) -> OrderedFile | None:
+    def find(self, path: str) -> OrderedFile | None:
         for ordered_file in self.__ordered_files:
-            if ordered_file.name == file_name:
+            if ordered_file.path == path:
                 return ordered_file
         return None
 
-    def delete(self, file_name: str) -> None:
-        file_to_remove = self.find(file_name)
+    def delete(self, path: str) -> None:
+        file_to_remove = self.find(path)
         if file_to_remove:
             self.__ordered_files.remove(file_to_remove)
             self.__zone_config.ordered_files = self.__ordered_files
