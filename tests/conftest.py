@@ -7,15 +7,12 @@ import pytest
 import file_sorter
 import registry_checker
 from models.app_config import ZoneConfig
-from services.notification_service import NotificationService
+from services import file_operations
+from services.file_operations import RealFileOperations
+from services.notification_service import SilentNotificationService
 from services.ordered_files_repository import ConfigOrderedFilesRepository
 from services.path_repository import ConfigPathRepository
 from services.settings_repository import ConfigSettingsRepository
-
-
-class SilentNotifications(NotificationService):
-    def send_notification(self, message: str):
-        pass
 
 
 class InMemoryPersister:
@@ -56,11 +53,11 @@ class Zone:
 
     def sort(self):
         file_sorter.FileSorter(self.paths, self.settings, self.registry,
-                               SilentNotifications(), self.config).sort()
+                               SilentNotificationService(), self.config, RealFileOperations()).sort()
 
     def audit(self):
         registry_checker.Auditor(self.paths, self.registry, self.settings,
-                                 SilentNotifications(), self.config).check_files()
+                                 SilentNotificationService(), self.config, RealFileOperations()).check_files()
 
     def age_registry(self, days: int):
         for item in self.config.ordered_files:
@@ -92,6 +89,5 @@ def trash(monkeypatch):
         sent.append(path.name)
         shutil.rmtree(path) if path.is_dir() else path.unlink()
 
-    monkeypatch.setattr(file_sorter, "send2trash", fake_send2trash)
-    monkeypatch.setattr(registry_checker, "send2trash", fake_send2trash)
+    monkeypatch.setattr(file_operations, "send2trash", fake_send2trash)
     return sent

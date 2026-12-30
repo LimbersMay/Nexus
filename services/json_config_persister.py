@@ -42,3 +42,8 @@ class JsonConfigPersister:
                 if attempt == self.REPLACE_ATTEMPTS:
                     raise
                 time.sleep(self.SECONDS_BETWEEN_ATTEMPTS)
+
+
+class DryRunConfigPersister(JsonConfigPersister):
+    def save(self):
+        """A dry run must leave the settings and the registry as they are."""

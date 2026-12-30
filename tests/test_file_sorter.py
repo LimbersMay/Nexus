@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-import file_sorter
+from services import file_operations
 from tests.conftest import make_rule
 
 PDF = make_rule("PDF", [".pdf"], "extension", folder="PDF", days=2)
@@ -100,7 +100,7 @@ def test_folder_is_not_trashed_when_a_move_fails(make_zone, trash, monkeypatch):
     def failing_move(*_):
         raise PermissionError("file in use")
 
-    monkeypatch.setattr(file_sorter.shutil, "move", failing_move)
+    monkeypatch.setattr(file_operations.shutil, "move", failing_move)
     zone.sort()
 
     assert locked.is_file()

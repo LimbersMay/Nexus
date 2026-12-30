@@ -1,5 +1,7 @@
+import argparse
 import datetime
 import logging
+from typing import List, Optional
 
 from models.app_config import ZoneConfig, RootConfig
 from file_sorter import FileSorter
@@ -8,8 +10,9 @@ from helpers.directory_creator import DirectoryCreator
 from helpers.logging_setup import setup_logging
 from models.models import ScheduleConfig
 from registry_checker import Auditor
-from services.json_config_persister import JsonConfigPersister
-from services.notification_service import NotificationService, PlyerNotificationService
+from services.file_operations import DryRunFileOperations, FileOperations, RealFileOperations
+from services.json_config_persister import DryRunConfigPersister, JsonConfigPersister
+from services.notification_service import NotificationService, PlyerNotificationService, SilentNotificationService
 from services.ordered_files_repository import ConfigOrderedFilesRepository
 from services.path_repository import ConfigPathRepository
 from services.settings_repository import ConfigSettingsRepository
@@ -53,26 +56,35 @@ def is_zone_allowed_to_run(schedule: ScheduleConfig) -> bool:
     return True
 
 
-def process_zone(zone_config: ZoneConfig, persister: JsonConfigPersister, notification_service: NotificationService):
+def process_zone(zone_config: ZoneConfig, persister: JsonConfigPersister, notification_service: NotificationService,
+                 file_operations: FileOperations):
     path_repository = ConfigPathRepository(zone_config.paths)
     settings_repository = ConfigSettingsRepository(zone_config)
     ordered_files_repository = ConfigOrderedFilesRepository(zone_config, persister)
 
     # 1. Create the directories if they do not exist
-    directory_creator = DirectoryCreator(path_repository, settings_repository)
+    directory_creator = DirectoryCreator(path_repository, settings_repository, file_operations)
     directory_creator.execute()
 
     # 2. Check the files
-    auditor = Auditor(path_repository, ordered_files_repository, settings_repository, notification_service, zone_config)
+    auditor = Auditor(path_repository, ordered_files_repository, settings_repository, notification_service, zone_config,
+                      file_operations)
     auditor.check_files()
 
     # 3. Sort the files
     file_organizer = FileSorter(path_repository, settings_repository, ordered_files_repository,
-                                notification_service, zone_config)
+                                notification_service, zone_config, file_operations)
     file_organizer.sort()
 
 
-def main():
+def parse_arguments(arguments: Optional[List[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Organize files according to the rules in data/settings.json")
+    parser.add_argument("--dry-run", action="store_true",
+                        help=f"write in {LOG_PATH} what would be moved or removed, without changing anything")
+    return parser.parse_args(arguments)
+
+
+def main(dry_run: bool = False):
     json_path = "data/settings.json"
 
     errors = setup_logging(LOG_PATH)
@@ -85,21 +97,36 @@ def main():
         notification_service.send_notification(f"The configuration could not be loaded. See {LOG_PATH}")
         return
 
-    global_persister = JsonConfigPersister(json_path, root_config)
+    if dry_run:
+        logger.info("[DRY RUN] Started. Nothing will be changed")
+        file_operations = DryRunFileOperations()
+        persister = DryRunConfigPersister(json_path, root_config)
+        zone_notifications = SilentNotificationService()
+    else:
+        file_operations = RealFileOperations()
+        persister = JsonConfigPersister(json_path, root_config)
+        zone_notifications = notification_service
 
     for zone_config in root_config.zones:
         if not is_zone_allowed_to_run(zone_config.schedule):
+            logger.info("The %s zone is outside its schedule", zone_config.zone_name)
             continue
 
         # A zone that fails must not stop the others
         try:
-            process_zone(zone_config, global_persister, notification_service)
+            process_zone(zone_config, persister, zone_notifications, file_operations)
         except Exception:
             logger.exception("Error processing the %s zone", zone_config.zone_name)
+
+    if dry_run:
+        summary = (f"{file_operations.moved_count} items would be moved "
+                   f"and {file_operations.removed_count} removed")
+        logger.info("[DRY RUN] Finished. %s", summary)
+        notification_service.send_notification(f"Dry run: {summary}. See {LOG_PATH}")
 
     if errors.count > 0:
         notification_service.send_notification(f"Finished with {errors.count} error(s). See {LOG_PATH}")
 
 
 if __name__ == "__main__":
-    main()
+    main(dry_run=parse_arguments().dry_run)

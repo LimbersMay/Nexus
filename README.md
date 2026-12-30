@@ -661,6 +661,21 @@ The application runs once through all zones and exits. Ideal for testing your co
 
 Every moved or removed item, and every error, is written to `data/nexus.log`. If a run had errors, a notification tells you to check it. A file that is in use is left where it is and tried again on the next run.
 
+### Dry Run
+
+```sh
+python main.py --dry-run
+```
+
+Writes to `data/nexus.log` what would be moved or removed, **without changing anything**: files, settings and registry stay as they are. Use it to try new rules safely. It also works with the `.exe` (`main.exe --dry-run`).
+
+```
+[DRY RUN] Would move C:\Users\YourUser\Downloads\report.pdf to C:\Users\YourUser\Downloads\Organized\PDF\report (1).pdf
+[DRY RUN] Would send C:\Users\YourUser\Downloads\Organized\PDF\old.pdf to the trash (expired)
+```
+
+> It cannot foresee files that will be in use, nor items that one zone would leave inside the source of another.
+
 ### Autorun on Windows (via .exe)
 
 1. **Install PyInstaller:**
@@ -751,6 +766,7 @@ Nexus/
 │   ├── settings_repository.py      # SettingsRepository interface + Config implementation
 │   ├── ordered_files_repository.py # OrderedFilesRepository interface + Config implementation
 │   ├── json_config_persister.py    # JsonConfigPersister — serializes config back to JSON
+│   ├── file_operations.py          # FileOperations interface + real and dry-run implementations
 │   └── notification_service.py     # NotificationService interface + Plyer implementation
 │
 ├── helpers/

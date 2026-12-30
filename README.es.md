@@ -616,6 +616,21 @@ Ejecuta todas las zonas una vez y termina. Útil para probar tu configuración o
 
 Cada elemento movido o eliminado, y cada error, se escribe en `data/nexus.log`. Si hubo errores, una notificación te avisa para que lo revises. Un archivo en uso se deja donde está y se vuelve a intentar en la siguiente ejecución.
 
+### Simulación (`--dry-run`)
+
+```sh
+python main.py --dry-run
+```
+
+Escribe en `data/nexus.log` qué movería o eliminaría, **sin cambiar nada**: los archivos, la configuración y el registro quedan igual. Úsalo para probar reglas nuevas sin riesgo. También funciona con el `.exe` (`main.exe --dry-run`).
+
+```
+[DRY RUN] Would move C:\Users\TuUsuario\Downloads\report.pdf to C:\Users\TuUsuario\Downloads\Organized\PDF\report (1).pdf
+[DRY RUN] Would send C:\Users\TuUsuario\Downloads\Organized\PDF\old.pdf to the trash (expired)
+```
+
+> No puede prever los archivos que estarán en uso, ni los elementos que una zona dejaría dentro del origen de otra.
+
 ### Inicio Automático en Windows (vía .exe)
 
 1. **Instala PyInstaller:**
@@ -706,6 +721,7 @@ Nexus/
 │   ├── settings_repository.py      # SettingsRepository + implementación de configuración
 │   ├── ordered_files_repository.py # OrderedFilesRepository + implementación de configuración
 │   ├── json_config_persister.py    # JsonConfigPersister — serializa config a JSON
+│   ├── file_operations.py          # FileOperations + implementación real y de simulación
 │   └── notification_service.py     # NotificationService + implementación Plyer
 │
 ├── helpers/

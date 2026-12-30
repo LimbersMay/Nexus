@@ -50,7 +50,7 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 - **Más pruebas.** Ya hay de mover archivos, nombres repetidos, `process_contents` y el `Auditor` (`python -m pytest`, con `requirements-dev.txt`). Faltan:
   - `is_zone_allowed_to_run`, incluido el caso de la ventana horaria que cruza la medianoche.
   - El emparejamiento de reglas (extensión, regex, glob).
-- **Modo `--dry-run`**: que diga qué movería o borraría sin tocar nada.
+- **Hecho (2026-12-30).** Modo `--dry-run`: escribe en el log qué movería o borraría sin tocar nada. Todo lo que mueve o borra pasa por `services/file_operations.py`.
 - **Hecho (2026-12-30).** Registro en `data/nexus.log` en lugar de `print`, con una notificación si hubo errores.
 - **Documentar y validar `schedule`.** No está en los README, y un día mal escrito (`lunes` o `monday` en lugar de `Monday`) nunca coincide y no avisa.
 - **`requirements.txt` está en UTF-16** (probablemente por generarlo desde PowerShell). Pasarlo a UTF-8.
@@ -132,7 +132,7 @@ Para que "vuelve a entrar" sea posible, el motor trabaja con una **cola de eleme
 3. Introducir `actions` con `move` e `ignore`, manteniendo la compatibilidad con `handlingStrategy`.
 4. Añadir `rename`.
 5. Añadir `extract` (solo zip) y después la lista de contraseñas.
-6. `--dry-run`: sale casi gratis si cada acción primero "planea" y después ejecuta.
+6. Que las acciones nuevas usen `FileOperations`, para que `--dry-run` también las cubra.
 
 Cada paso, en su propia rama y su propio PR.
 

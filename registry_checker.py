@@ -1,14 +1,11 @@
 import logging
-import os
-import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import List
 
-from send2trash import send2trash
-
 from models.app_config import ZoneConfig
 from models.models import OrderedFile, SortingRule
+from services.file_operations import FileOperations
 from services.ordered_files_repository import OrderedFilesRepository
 from services.path_repository import PathRepository
 from services.settings_repository import SettingsRepository
@@ -22,12 +19,14 @@ class Auditor:
                  ordered_files_repository: OrderedFilesRepository,
                  settings_repository: SettingsRepository,
                  notificator_service: NotificationService,
-                 zone_config: ZoneConfig):
+                 zone_config: ZoneConfig,
+                 file_operations: FileOperations):
         self.__path_repository = path_repository
         self.__ordered_files_repository = ordered_files_repository
         self.__settings_repository = settings_repository
         self.__notification_service = notificator_service
         self.__zone_config = zone_config
+        self.__file_operations = file_operations
 
         self.__build_policy_map()
 
@@ -81,18 +80,14 @@ class Auditor:
                 if days_expired > policy.days_to_keep:
                     try:
                         if policy.action == 'trash':
-                            send2trash(item.path)
+                            self.__file_operations.trash(item_path, "expired")
                         elif policy.action == 'delete':
-                            if item_path.is_dir():
-                                shutil.rmtree(item.path) # Remove directory and its contents
-                            else:
-                                os.remove(item.path) # Remove file
+                            self.__file_operations.delete(item_path, "expired")
                     except Exception as e:
                         # It may be in use. It stays registered, so the next run tries again
                         logger.error("Error removing expired item %s: %s", item.path, e)
                         continue
 
-                    logger.info("Removed expired item %s (%s)", item.path, policy.action)
                     items_deleted_count += 1
                     items_to_remote_from_registry.append(item)
 
