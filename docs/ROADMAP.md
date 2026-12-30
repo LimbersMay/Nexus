@@ -30,8 +30,8 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 
 ### Reglas que no se aplican como se espera
 
-- **Las carpetas movidas nunca caducan.** `FileSorter.__process_folder` las registra con `rule_name_applied=action` (`"move"`) en lugar del nombre de la regla, y el `Auditor` no encuentra su política. Ojo: al corregirlo, empezarán a borrarse carpetas que hoy se conservan.
-- **Una regla `surface` anula a una `recursive` posterior.** Dentro de una subcarpeta, la primera coincidencia es la superficial, que no se aplica ahí, y ya no se prueban las siguientes.
+- **Hecho (2026-12-30).** Las carpetas movidas caducan según su regla, y van siempre a la papelera aunque la acción sea `delete`.
+- **Hecho (2026-12-30).** Una regla `surface` ya no anula a una `recursive` posterior. Las `ignore` siguen protegiendo a cualquier profundidad.
 
 ### Modelo y validación
 
@@ -48,11 +48,10 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 ### Lo que falta
 
 - **Más pruebas.** Ya hay de mover archivos, nombres repetidos, `process_contents` y el `Auditor` (`python -m pytest`, con `requirements-dev.txt`). Faltan:
-  - `is_zone_allowed_to_run`, incluido el caso de la ventana horaria que cruza la medianoche.
   - El emparejamiento de reglas (extensión, regex, glob).
-- **Modo `--dry-run`**: que diga qué movería o borraría sin tocar nada.
+- **Hecho (2026-12-30).** Modo `--dry-run`: escribe en el log qué movería o borraría sin tocar nada. Todo lo que mueve o borra pasa por `services/file_operations.py`.
 - **Hecho (2026-12-30).** Registro en `data/nexus.log` en lugar de `print`, con una notificación si hubo errores.
-- **Documentar y validar `schedule`.** No está en los README, y un día mal escrito (`lunes` o `monday` en lugar de `Monday`) nunca coincide y no avisa.
+- **Hecho (2026-12-30).** `schedule` está documentado y validado: un día desconocido, o una hora de inicio sin la de fin, da error al arrancar.
 - **`requirements.txt` está en UTF-16** (probablemente por generarlo desde PowerShell). Pasarlo a UTF-8.
 - **`.gitignore`**: añadir `build/` y `dist/`. Decidir si `main.spec` se versiona.
 
@@ -132,7 +131,7 @@ Para que "vuelve a entrar" sea posible, el motor trabaja con una **cola de eleme
 3. Introducir `actions` con `move` e `ignore`, manteniendo la compatibilidad con `handlingStrategy`.
 4. Añadir `rename`.
 5. Añadir `extract` (solo zip) y después la lista de contraseñas.
-6. `--dry-run`: sale casi gratis si cada acción primero "planea" y después ejecuta.
+6. Que las acciones nuevas usen `FileOperations`, para que `--dry-run` también las cubra.
 
 Cada paso, en su propia rama y su propio PR.
 

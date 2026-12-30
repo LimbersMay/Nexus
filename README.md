@@ -25,6 +25,7 @@
   - [Root Structure](#root-structure)
   - [Zone Object](#zone-object)
   - [Paths Object](#paths-object)
+  - [Schedule Object](#schedule-object)
   - [Settings Object](#settings-object)
   - [Rule Object](#rule-object)
   - [Lifecycle Object](#lifecycle-object)
@@ -227,6 +228,7 @@ Each zone is a self-contained unit with its own paths, settings, rules, and audi
 | `zoneName` | `string` | Yes | A unique, human-readable identifier for this zone (e.g., `"Downloads"`, `"Screenshots"`). |
 | `paths` | `Paths` | Yes | Source and destination directories for this zone. |
 | `settings` | `Settings` | Yes | Global settings that apply to all rules within this zone. |
+| `schedule` | `Schedule\|null` | No | Days and hours when this zone may run. If omitted, it always runs. |
 | `rules` | `Rule[]` | Yes | Ordered list of sorting rules. Evaluated top-to-bottom; **first match wins**. |
 | `orderedFiles` | `OrderedFile[]` | Yes | Internal audit registry. Initialize as `[]`. Managed automatically by the application. |
 
@@ -245,6 +247,27 @@ Each zone is a self-contained unit with its own paths, settings, rules, and audi
 ```
 
 > **Important:** The `destinationPath` (and any subdirectory of it) is automatically protected from being processed by the sorter to prevent recursive loops.
+
+### Schedule Object
+
+If the application starts outside the schedule of a zone, that zone is skipped: nothing is sorted or cleaned up in it.
+
+| Key | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `enabled` | `boolean` | No | `false` | Whether the schedule is applied. |
+| `allowedDays` | `string[]\|null` | No | `null` | Days when the zone may run, in English: `"Monday"`, `"Tuesday"`… If empty, every day. |
+| `startTime` / `endTime` | `string\|null` | No | `null` | Time window, in 24-hour format. Set both or neither. It may span midnight. |
+
+```json
+"schedule": {
+  "enabled": true,
+  "allowedDays": ["Monday", "Friday"],
+  "startTime": "22:00",
+  "endTime": "06:00"
+}
+```
+
+> The schedule does not start the application, it only limits what it does when it runs. The day is the one on the clock at that moment: in the example, Tuesday at 02:00 is not allowed, even though the window opened on Monday.
 
 ### Settings Object
 
@@ -268,7 +291,7 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | `patterns` | `string[]` | Yes | — | A list of patterns to try. Behavior depends on the `matchBy` strategy (see [Pattern Matching](#pattern-matching)). |
 | `matchBy` | `string` | Yes | — | Pattern matching strategy: `"extension"`, `"regex"`, or `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | What to do with matched items: `"move"`, `"process_contents"`, or `"ignore"` (see [Handling Strategies](#handling-strategies)). |
-| `searchScope` | `string` | No | `"surface"` | Where to look for matches: `"surface"` (only the top level of `sourcePath`) or `"recursive"` (also inside its subfolders). Place recursive rules **before** surface rules that match the same items. |
+| `searchScope` | `string` | No | `"surface"` | Where to look for matches: `"surface"` (only the top level of `sourcePath`) or `"recursive"` (also inside its subfolders). Inside subfolders only recursive rules are evaluated, except `ignore` rules, which protect items at any depth. |
 | `destinationFolder` | `string\|null` | No | `null` | Subfolder within `destinationPath` to place matched items. Supports nested paths (e.g., `"TV\\Series"`). Required for `move` and `process_contents` strategies. Use `"."` to place items directly in the destination root. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Retention policy for matched items. If `null` or omitted, no lifecycle tracking is applied — items are moved but never automatically cleaned up. |
 | `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Only applies to `process_contents` strategy. If `true`, the original folder is sent to the trash after its contents are extracted, only if no files are left in it (ignored, over the size limit, in use…). |
@@ -295,7 +318,7 @@ Rules are the core of the configuration. Each rule defines **what** to match, **
 | Key | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | No | `true` | Whether lifecycle management is active for this rule. Set to `false` to keep matched items forever. |
-| `action` | `string` | No | `"trash"` | Action to perform when the retention period expires: `"trash"` (send to recycle bin via Send2Trash) or `"delete"` (permanent deletion). |
+| `action` | `string` | No | `"trash"` | Action to perform when the retention period expires: `"trash"` (send to recycle bin via Send2Trash) or `"delete"` (permanent deletion). Folders always go to the recycle bin, even with `"delete"`. |
 | `daysToKeep` | `integer` | No | `30` | Number of days after organization before the item is cleaned up. |
 
 ### Ordered Files (Internal)
@@ -661,6 +684,21 @@ The application runs once through all zones and exits. Ideal for testing your co
 
 Every moved or removed item, and every error, is written to `data/nexus.log`. If a run had errors, a notification tells you to check it. A file that is in use is left where it is and tried again on the next run.
 
+### Dry Run
+
+```sh
+python main.py --dry-run
+```
+
+Writes to `data/nexus.log` what would be moved or removed, **without changing anything**: files, settings and registry stay as they are. Use it to try new rules safely. It also works with the `.exe` (`main.exe --dry-run`).
+
+```
+[DRY RUN] Would move C:\Users\YourUser\Downloads\report.pdf to C:\Users\YourUser\Downloads\Organized\PDF\report (1).pdf
+[DRY RUN] Would send C:\Users\YourUser\Downloads\Organized\PDF\old.pdf to the trash (expired)
+```
+
+> It cannot foresee files that will be in use, nor items that one zone would leave inside the source of another.
+
 ### Autorun on Windows (via .exe)
 
 1. **Install PyInstaller:**
@@ -751,6 +789,7 @@ Nexus/
 │   ├── settings_repository.py      # SettingsRepository interface + Config implementation
 │   ├── ordered_files_repository.py # OrderedFilesRepository interface + Config implementation
 │   ├── json_config_persister.py    # JsonConfigPersister — serializes config back to JSON
+│   ├── file_operations.py          # FileOperations interface + real and dry-run implementations
 │   └── notification_service.py     # NotificationService interface + Plyer implementation
 │
 ├── helpers/

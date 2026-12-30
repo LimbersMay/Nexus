@@ -12,6 +12,11 @@ class NotificationService(ABC):
         pass
 
 
+class SilentNotificationService(NotificationService):
+    def send_notification(self, message: str):
+        pass
+
+
 class PlyerNotificationService(NotificationService):
     def send_notification(self, message: str):
         # A notification that cannot be shown must not stop the work

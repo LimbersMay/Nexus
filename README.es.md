@@ -25,6 +25,7 @@
   - [Estructura Raíz](#estructura-raíz)
   - [Objeto Zona](#objeto-zona)
   - [Objeto Paths](#objeto-paths)
+  - [Objeto Schedule](#objeto-schedule)
   - [Objeto Settings](#objeto-settings)
   - [Objeto Rule](#objeto-rule)
   - [Objeto Lifecycle](#objeto-lifecycle)
@@ -227,6 +228,7 @@ Cada zona es una unidad independiente con rutas, configuración, reglas y regist
 | `zoneName` | `string` | Sí | Identificador legible (ej. `"Downloads"`, `"Screenshots"`). |
 | `paths` | `Paths` | Sí | Directorios de origen y destino de la zona. |
 | `settings` | `Settings` | Sí | Ajustes globales aplicables a las reglas de la zona. |
+| `schedule` | `Schedule\|null` | No | Días y horas en los que se puede ejecutar la zona. Si se omite, se ejecuta siempre. |
 | `rules` | `Rule[]` | Sí | Lista ordenada de reglas. Se evalúan de arriba abajo; **la primera coincidencia gana**. |
 | `orderedFiles` | `OrderedFile[]` | Sí | Registro interno de auditoría. Inicialízalo como `[]`. Lo gestiona la aplicación. |
 
@@ -245,6 +247,27 @@ Cada zona es una unidad independiente con rutas, configuración, reglas y regist
 ```
 
 > **Importante:** `destinationPath` (y cualquier subcarpeta) está protegido para evitar bucles de procesamiento.
+
+### Objeto Schedule
+
+Si la aplicación se ejecuta fuera del horario de una zona, esa zona se omite: no se ordena ni se limpia nada en ella.
+
+| Clave | Tipo | Requerido | Por defecto | Descripción |
+| --- | --- | --- | --- | --- |
+| `enabled` | `boolean` | No | `false` | Si se aplica el horario. |
+| `allowedDays` | `string[]\|null` | No | `null` | Días permitidos, en inglés: `"Monday"`, `"Tuesday"`… Si está vacío, todos los días. |
+| `startTime` / `endTime` | `string\|null` | No | `null` | Ventana horaria, en formato de 24 horas. Indica las dos o ninguna. Puede cruzar la medianoche. |
+
+```json
+"schedule": {
+  "enabled": true,
+  "allowedDays": ["Monday", "Friday"],
+  "startTime": "22:00",
+  "endTime": "06:00"
+}
+```
+
+> El horario no inicia la aplicación, solo limita lo que hace cuando se ejecuta. El día es el del reloj en ese momento: en el ejemplo, el martes a las 02:00 no está permitido, aunque la ventana se abriera el lunes.
 
 ### Objeto Settings
 
@@ -268,7 +291,7 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | `patterns` | `string[]` | Sí | — | Lista de patrones. El comportamiento depende de `matchBy` (ver [Coincidencia de Patrones](#coincidencia-de-patrones)). |
 | `matchBy` | `string` | Sí | — | Estrategia: `"extension"`, `"regex"` o `"glob"`. |
 | `handlingStrategy` | `string` | No | `"move"` | Acción: `"move"`, `"process_contents"` o `"ignore"` (ver [Estrategias de Manejo](#estrategias-de-manejo)). |
-| `searchScope` | `string` | No | `"surface"` | Dónde buscar coincidencias: `"surface"` (solo el primer nivel de `sourcePath`) o `"recursive"` (también en sus subcarpetas). Coloca las reglas recursivas **antes** de las superficiales que coincidan con los mismos ítems. |
+| `searchScope` | `string` | No | `"surface"` | Dónde buscar coincidencias: `"surface"` (solo el primer nivel de `sourcePath`) o `"recursive"` (también en sus subcarpetas). Dentro de las subcarpetas solo se evalúan las reglas recursivas, salvo las `ignore`, que protegen a cualquier profundidad. |
 | `destinationFolder` | `string\|null` | No | `null` | Subcarpeta dentro de `destinationPath`. Requerida para `move` y `process_contents`. Usa `"."` para dejar en la raíz de destino. |
 | `lifecycle` | `Lifecycle\|null` | No | `null` | Política de retención. Si es `null` o se omite, no se rastrea el ítem ni se limpia automáticamente. |
 | `deleteEmptyAfterProcessing` | `boolean` | No | `false` | Solo para `process_contents`. Si `true`, la carpeta origen se envía a la papelera tras extraer los contenidos, solo si no queda ningún archivo dentro (ignorado, demasiado grande, en uso…). |
@@ -295,7 +318,7 @@ Las reglas definen **qué** coincidir, **dónde** moverlo, **cómo** manejarlo y
 | Clave | Tipo | Requerido | Default | Descripción |
 | --- | --- | --- | --- | --- |
 | `enabled` | `boolean` | No | `true` | Activa o desactiva el ciclo de vida para la regla. |
-| `action` | `string` | No | `"trash"` | Acción al expirar: `"trash"` (papelera) o `"delete"` (borrado permanente). |
+| `action` | `string` | No | `"trash"` | Acción al expirar: `"trash"` (papelera) o `"delete"` (borrado permanente). Las carpetas van siempre a la papelera, también con `"delete"`. |
 | `daysToKeep` | `integer` | No | `30` | Días antes de ejecutar la acción. |
 
 ### Ordered Files (Interno)
@@ -616,6 +639,21 @@ Ejecuta todas las zonas una vez y termina. Útil para probar tu configuración o
 
 Cada elemento movido o eliminado, y cada error, se escribe en `data/nexus.log`. Si hubo errores, una notificación te avisa para que lo revises. Un archivo en uso se deja donde está y se vuelve a intentar en la siguiente ejecución.
 
+### Simulación (`--dry-run`)
+
+```sh
+python main.py --dry-run
+```
+
+Escribe en `data/nexus.log` qué movería o eliminaría, **sin cambiar nada**: los archivos, la configuración y el registro quedan igual. Úsalo para probar reglas nuevas sin riesgo. También funciona con el `.exe` (`main.exe --dry-run`).
+
+```
+[DRY RUN] Would move C:\Users\TuUsuario\Downloads\report.pdf to C:\Users\TuUsuario\Downloads\Organized\PDF\report (1).pdf
+[DRY RUN] Would send C:\Users\TuUsuario\Downloads\Organized\PDF\old.pdf to the trash (expired)
+```
+
+> No puede prever los archivos que estarán en uso, ni los elementos que una zona dejaría dentro del origen de otra.
+
 ### Inicio Automático en Windows (vía .exe)
 
 1. **Instala PyInstaller:**
@@ -706,6 +744,7 @@ Nexus/
 │   ├── settings_repository.py      # SettingsRepository + implementación de configuración
 │   ├── ordered_files_repository.py # OrderedFilesRepository + implementación de configuración
 │   ├── json_config_persister.py    # JsonConfigPersister — serializa config a JSON
+│   ├── file_operations.py          # FileOperations + implementación real y de simulación
 │   └── notification_service.py     # NotificationService + implementación Plyer
 │
 ├── helpers/
