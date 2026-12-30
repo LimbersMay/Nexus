@@ -75,20 +75,16 @@ class FileSorter:
                     continue
 
                 # 1.2 Find the matching rule for the directory
-                rule = self.__find_matching_rule(directory_path)
+                rule = self.__find_matching_rule(directory_path, include_surface_rules=is_surface)
 
                 # If ignored, cut the tree
                 if rule and rule.handling_strategy == 'ignore':
                     continue
 
-                is_recursive = rule and rule.search_scope == 'recursive'
-
                 # 1.3 If is a folder we must process
-                if rule and (is_surface or is_recursive):
+                if rule:
                     self.__process_folder(directory_path, rule)
-
-                    if rule.handling_strategy in ['move', 'process_contents']:
-                        continue
+                    continue
 
                 # 1.4 If the folder is clean we keep it
                 dirs_to_keep.append(directory)
@@ -101,15 +97,12 @@ class FileSorter:
                 if self.__is_protected_path(file_path, abs_destination_path):
                     continue
 
-                rule = self.__find_matching_rule(file_path)
+                rule = self.__find_matching_rule(file_path, include_surface_rules=is_surface)
 
                 if not rule or rule.handling_strategy == 'ignore':
                     continue
 
-                is_recursive = rule and rule.search_scope == 'recursive'
-
-                if is_surface or is_recursive:
-                    self.__process_file(file_path, rule)
+                self.__process_file(file_path, rule)
 
         if self.__newly_tracked_items:
             self.__ordered_files_repository.save_ordered_files(self.__newly_tracked_items)
@@ -263,13 +256,22 @@ class FileSorter:
             except Exception as e:
                 logger.error("Error moving folder %s to %s: %s", folder_path, final_destination_path, e)
 
-    def __find_matching_rule(self, item_path: pathlib.Path) -> Optional[SortingRule]:
-        """"
+    def __find_matching_rule(self, item_path: pathlib.Path,
+                             include_surface_rules: bool = True) -> Optional[SortingRule]:
+        """
         Find the first sorting rule that matches the given item name.
+
+        :param item_path: The path of the item to match.
+        :param include_surface_rules: False for items inside subfolders. Surface rules do not apply there, so they
+            must not hide a later recursive rule. Ignore rules always count: they protect items at any depth.
         """
         item_name = item_path.name
         source_path = self.__path_repository.get_source_path()
         for rule in self.__sorting_rules:
+            if (not include_surface_rules and rule.search_scope == 'surface'
+                    and rule.handling_strategy != 'ignore'):
+                continue
+
             if rule.match_by == "extension":
                 _, extension = os.path.splitext(item_name)
                 if extension.lower() in [p.lower() for p in rule.patterns]:
