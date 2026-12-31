@@ -52,6 +52,13 @@ Ordenadas de más a menos importante. Esta herramienta mueve y borra archivos, p
 - **Hecho (2026-12-30).** `requirements.txt` en UTF-8.
 - **Hecho (2026-12-30).** `build/` y `dist/` en `.gitignore`. `main.spec` se versiona: es la receta con la que se compila el `.exe`.
 
+### Trabajar junto a Headroom
+
+Headroom (widget del espacio en disco) solo informa; Nexus mueve y borra. Siguen siendo programas separados y ninguno necesita al otro.
+
+- **Hecho (2026-12-30).** Nexus publica `status.json` con la última ejecución, los errores y lo que caduca en 7 días. El formato está en el README.
+- **Pendiente, en el repo de Headroom:** leerlo si existe y elegir dónde se muestra.
+
 ---
 
 ## Parte 2. De "una regla, una acción" a un motor de reglas con pipeline

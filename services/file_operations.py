@@ -15,6 +15,9 @@ class FileOperations(ABC):
     The sorter and the auditor make the same decisions in a dry run, only this piece changes.
     """
 
+    def __init__(self):
+        self.moved_count = 0
+
     @abstractmethod
     def exists(self, path: Path) -> bool:
         pass
@@ -82,6 +85,7 @@ class RealFileOperations(FileOperations):
             self.__discard_failed_copy(source, destination)
             raise
 
+        self.moved_count += 1
         logger.info("Moved %s to %s", source, destination)
 
     def trash(self, path: Path, reason: str) -> None:
@@ -115,7 +119,7 @@ class DryRunFileOperations(FileOperations):
     """
 
     def __init__(self):
-        self.moved_count = 0
+        super().__init__()
         self.removed_count = 0
 
         self.__added: set[Path] = set()

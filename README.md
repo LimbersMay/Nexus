@@ -700,6 +700,36 @@ Writes to `data/nexus.log` what would be moved or removed, **without changing an
 
 > It cannot foresee files that will be in use, nor items that one zone would leave inside the source of another.
 
+### Status File
+
+At the end of each run, Nexus publishes a summary that other programs, such as a desktop widget, can read. It is in `%LOCALAPPDATA%\Nexus\status.json` (`~/.local/state/Nexus/status.json` on Linux). A dry run does not change it.
+
+```json
+{
+  "version": 1,
+  "finishedAt": "2026-12-30T15:12:04.512000Z",
+  "moved": 14,
+  "errors": 0,
+  "logPath": "C:\\Nexus\\data\\nexus.log",
+  "expiring": [
+    {
+      "zone": "Downloads",
+      "rule": "PDF",
+      "name": "report.pdf",
+      "path": "C:\\Users\\YourUser\\Downloads\\Organized\\PDF\\report.pdf",
+      "action": "trash",
+      "removalDate": "2026-12-31",
+      "sizeInBytes": 482113
+    }
+  ]
+}
+```
+
+- `expiring` lists the items that will be removed in the next 7 days, the first ones to go first. `removalDate` is the first day when a run will remove the item; it is in the past if the last run could not do it.
+- `action` is `trash` or `delete`. Sending an item to the trash does not free space until the trash is emptied.
+- `sizeInBytes` is `null` if it could not be read.
+- `version` only changes if a field changes its meaning. New fields may be added without changing it.
+
 ### Autorun on Windows (via .exe)
 
 1. **Install PyInstaller:**
@@ -783,6 +813,7 @@ Nexus/
 ├── models/
 │   ├── base.py                     # CamelCaseModel — Pydantic base with camelCase aliasing
 │   ├── models.py                   # Domain models (SortingRule, LifecyclePolicy, PathConfig, etc.)
+│   ├── status.py                   # RunStatus and ExpiringItem — format of status.json
 │   └── app_config.py               # ZoneConfig and RootConfig (top-level config models)
 │
 ├── services/
@@ -791,11 +822,14 @@ Nexus/
 │   ├── ordered_files_repository.py # OrderedFilesRepository interface + Config implementation
 │   ├── json_config_persister.py    # JsonConfigPersister — serializes config back to JSON
 │   ├── file_operations.py          # FileOperations interface + real and dry-run implementations
+│   ├── status_writer.py            # write_status() — publishes the result of a run
 │   └── notification_service.py     # NotificationService interface + Plyer implementation
 │
 ├── helpers/
 │   ├── config_loader.py            # load_config() — reads and validates settings.json
+│   ├── atomic_write.py             # write_atomically() — replaces a file only when it is complete
 │   ├── directory_creator.py        # DirectoryCreator — ensures destination folders exist
+│   ├── lifecycle.py                # When and how a registered item is removed
 │   └── logging_setup.py            # setup_logging() — writes data/nexus.log
 │
 └── assets/

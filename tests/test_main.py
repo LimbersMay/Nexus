@@ -1,5 +1,3 @@
-import json
-import logging
 import re
 from datetime import date, timedelta
 from pathlib import Path
@@ -8,61 +6,7 @@ import pytest
 
 import main
 from services import file_operations
-from tests.conftest import make_rule
-
-PDF = make_rule("PDF", [".pdf"], "extension", folder="PDF", days=2)
-
-
-@pytest.fixture
-def notifications(monkeypatch):
-    sent = []
-
-    class FakeNotifications:
-        def send_notification(self, message):
-            sent.append(message)
-
-    monkeypatch.setattr(main, "PlyerNotificationService", FakeNotifications)
-    return sent
-
-
-@pytest.fixture
-def app(tmp_path, monkeypatch, notifications):
-    """An application folder with two zones, "One" and "Two". Each one has a PDF waiting to be sorted."""
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "data").mkdir()
-
-    zones = []
-    for name in ("One", "Two"):
-        source = tmp_path / name
-        source.mkdir()
-        (source / "new.pdf").write_text("x")
-        zones.append({
-            "zoneName": name,
-            "paths": {"sourcePath": str(source), "destinationPath": str(source / "Organized")},
-            "settings": {"maxSizeInMb": 100},
-            "rules": [PDF],
-            "orderedFiles": [],
-        })
-    write_settings(tmp_path, zones)
-
-    yield tmp_path
-
-    logger = logging.getLogger("nexus")
-    for handler in list(logger.handlers):
-        logger.removeHandler(handler)
-        handler.close()
-
-
-def write_settings(app: Path, zones: list[dict]):
-    (app / "data/settings.json").write_text(json.dumps({"zones": zones}), encoding="utf-8")
-
-
-def read_zones(app: Path) -> list[dict]:
-    return json.loads((app / "data/settings.json").read_text(encoding="utf-8"))["zones"]
-
-
-def read_log(app: Path) -> str:
-    return (app / "data/nexus.log").read_text(encoding="utf-8")
+from tests.conftest import PDF, make_rule, read_log, read_zones, write_settings
 
 
 def test_moved_files_are_logged_and_a_clean_run_reports_no_errors(app, notifications):

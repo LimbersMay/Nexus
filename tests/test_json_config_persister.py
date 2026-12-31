@@ -2,8 +2,8 @@ import os
 
 import pytest
 
+from helpers import atomic_write
 from models.app_config import RootConfig
-from services import json_config_persister
 from services.json_config_persister import JsonConfigPersister
 
 
@@ -24,7 +24,7 @@ def test_an_interrupted_write_keeps_the_previous_settings(tmp_path, monkeypatch)
     def power_cut(_):
         raise OSError("interrupted")
 
-    monkeypatch.setattr(json_config_persister.os, "fsync", power_cut)
+    monkeypatch.setattr(atomic_write.os, "fsync", power_cut)
     with pytest.raises(OSError, match="interrupted"):
         JsonConfigPersister(str(path), RootConfig()).save()
 
@@ -44,7 +44,7 @@ def test_retries_when_another_program_blocks_the_file_for_a_moment(tmp_path, mon
             raise PermissionError("file in use")
         replace(source, target)
 
-    monkeypatch.setattr(json_config_persister.os, "replace", blocked_once)
+    monkeypatch.setattr(atomic_write.os, "replace", blocked_once)
     JsonConfigPersister(str(path), RootConfig()).save()
 
     assert len(attempts) == 2
