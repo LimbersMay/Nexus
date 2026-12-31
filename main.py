@@ -16,6 +16,7 @@ from services.notification_service import NotificationService, PlyerNotification
 from services.ordered_files_repository import ConfigOrderedFilesRepository
 from services.path_repository import ConfigPathRepository
 from services.settings_repository import ConfigSettingsRepository
+from services.status_writer import write_status
 
 LOG_PATH = "data/nexus.log"
 
@@ -94,6 +95,8 @@ def main(dry_run: bool = False):
         root_config: RootConfig = load_config(json_path)
     except Exception as e:
         logger.error("Error loading configuration: %s", e)
+        if not dry_run:
+            write_status(zones=[], moved=0, errors=errors.count, log_path=LOG_PATH)
         notification_service.send_notification(f"The configuration could not be loaded. See {LOG_PATH}")
         return
 
@@ -123,6 +126,8 @@ def main(dry_run: bool = False):
                    f"and {file_operations.removed_count} removed")
         logger.info("[DRY RUN] Finished. %s", summary)
         notification_service.send_notification(f"Dry run: {summary}. See {LOG_PATH}")
+    else:
+        write_status(root_config.zones, file_operations.moved_count, errors.count, LOG_PATH)
 
     if errors.count > 0:
         notification_service.send_notification(f"Finished with {errors.count} error(s). See {LOG_PATH}")

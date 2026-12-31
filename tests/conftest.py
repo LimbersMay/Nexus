@@ -1,10 +1,13 @@
 import datetime
+import json
+import logging
 import shutil
 from pathlib import Path
 
 import pytest
 
 import file_sorter
+import main
 import registry_checker
 from models.app_config import ZoneConfig
 from services import file_operations
@@ -91,3 +94,69 @@ def trash(monkeypatch):
 
     monkeypatch.setattr(file_operations, "send2trash", fake_send2trash)
     return sent
+
+
+@pytest.fixture(autouse=True)
+def state_folder(tmp_path_factory, monkeypatch) -> Path:
+    """Where the status file goes: tests must never write the one of the user."""
+    folder = tmp_path_factory.mktemp("state")
+    monkeypatch.setenv("LOCALAPPDATA", str(folder))
+    monkeypatch.setenv("XDG_STATE_HOME", str(folder))
+    return folder
+
+
+# --- The whole application ---
+
+PDF = make_rule("PDF", [".pdf"], "extension", folder="PDF", days=2)
+
+
+@pytest.fixture
+def notifications(monkeypatch):
+    sent = []
+
+    class FakeNotifications:
+        def send_notification(self, message):
+            sent.append(message)
+
+    monkeypatch.setattr(main, "PlyerNotificationService", FakeNotifications)
+    return sent
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch, notifications):
+    """An application folder with two zones, "One" and "Two". Each one has a PDF waiting to be sorted."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data").mkdir()
+
+    zones = []
+    for name in ("One", "Two"):
+        source = tmp_path / name
+        source.mkdir()
+        (source / "new.pdf").write_text("x")
+        zones.append({
+            "zoneName": name,
+            "paths": {"sourcePath": str(source), "destinationPath": str(source / "Organized")},
+            "settings": {"maxSizeInMb": 100},
+            "rules": [PDF],
+            "orderedFiles": [],
+        })
+    write_settings(tmp_path, zones)
+
+    yield tmp_path
+
+    logger = logging.getLogger("nexus")
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
+
+
+def write_settings(app: Path, zones: list[dict]):
+    (app / "data/settings.json").write_text(json.dumps({"zones": zones}), encoding="utf-8")
+
+
+def read_zones(app: Path) -> list[dict]:
+    return json.loads((app / "data/settings.json").read_text(encoding="utf-8"))["zones"]
+
+
+def read_log(app: Path) -> str:
+    return (app / "data/nexus.log").read_text(encoding="utf-8")

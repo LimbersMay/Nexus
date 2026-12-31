@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import List
 
+from helpers.lifecycle import find_active_policy, removal_action, removal_date
 from models.app_config import ZoneConfig
 from models.models import OrderedFile, SortingRule
 from services.file_operations import FileOperations
@@ -68,21 +69,14 @@ class Auditor:
                 continue
 
             # 1.2 Check lifecycle policy
-            try:
-                policy = next((rule.lifecycle for rule in self.__sorting_rules
-                           if rule.rule_name == item.rule_name_applied))
-            except StopIteration as e:
-                policy = None
+            policy = find_active_policy(item, self.__sorting_rules)
 
-            if policy and policy.enabled:
-                days_expired = (datetime.now().date() - item.ordered_date).days
-
-                if days_expired > policy.days_to_keep:
+            if policy:
+                if removal_date(item, policy) <= datetime.now().date():
                     try:
-                        # A folder may hold anything: it always goes to the trash, so it can be recovered
-                        if policy.action == 'trash' or item_path.is_dir():
+                        if removal_action(item_path, policy) == 'trash':
                             self.__file_operations.trash(item_path, "expired")
-                        elif policy.action == 'delete':
+                        else:
                             self.__file_operations.delete(item_path, "expired")
                     except Exception as e:
                         # It may be in use. It stays registered, so the next run tries again
